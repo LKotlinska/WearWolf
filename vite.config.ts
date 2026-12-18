@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Wearwolf',
-        short_name: 'Wearwolf',
+        name: 'WearWolf',
+        short_name: 'WearWolf',
         description: 'Hunts down the clothes you forgot you own.',
         start_url: './',
         scope: './',
