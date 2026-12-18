@@ -1,7 +1,7 @@
 // Tag vocabularies. Built-in lists; users can add their own in Settings.
 
 export const TYPES = [
-  'T-shirt', 'Top', 'Blouse', 'Shirt', 'Sweater', 'Cardigan', 'Trousers', 'Jeans', 'Skirt', 'Shorts',
+  'T-shirt', 'Top', 'Blouse', 'Shirt', 'Sweater', 'Hoodie', 'Sweatshirt', 'Cardigan', 'Trousers', 'Jeans', 'Skirt', 'Shorts',
   'Dress', 'Jumpsuit', 'Jacket', 'Coat', 'Shoes', 'Boots', 'Bag', 'Jewellery', 'Scarf', 'Hat', 'Belt', 'Tights',
 ] as const
 

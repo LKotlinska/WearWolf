@@ -442,6 +442,13 @@ a {
   color: #fff;
 }
 
+.tile .badge.tagged {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #2f5d50;
+}
+
 .tile.selectable[aria-pressed='true'] {
   outline: 3px solid var(--sel);
   outline-offset: -3px;
