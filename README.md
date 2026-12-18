@@ -1,32 +1,39 @@
-# React + TypeScript + Vite
+# Wardrobe
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A personal wardrobe app for Android: photograph your clothes, tag them, and (next) get outfit suggestions that favour
+pieces you haven't worn lately. It is an installable web app (PWA). Everything is stored on the phone; nothing is
+uploaded.
 
-Currently, two official plugins are available:
+## What works now
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Add clothes from the camera, or many photos at once from the gallery. Photos are resized and their colours detected
+  on the phone.
+- Tag several items together, or one by one. Items missing type, colour, style or warmth wait in "To tag".
+- Browse the wardrobe, search, and filter by type, colour, style, occasion, warmth, fabric and pattern.
+- Item detail with "Wore it today" and "Mark in laundry"; edit and delete items.
+- Settings: back up the whole wardrobe to one file and restore it, add your own styles, fabrics and types, and choose
+  light, dark or follow-phone.
 
-## React Compiler
+Outfit creation and favourites are the next milestone; their tabs show a placeholder for now.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Develop
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev      # local dev server
+npm test         # unit tests (colour detection, filters, tagging, backup)
+npm run build    # type-check and build to dist/
+npm run preview  # serve the built app
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+To try it on a phone during development, run `npm run dev -- --host` and open the shown network address on the phone
+(same Wi-Fi). Installing to the home screen needs HTTPS, so use a deployed build for that.
+
+## How it is built
+
+- React, TypeScript and Vite; `vite-plugin-pwa` for offline support and installing.
+- IndexedDB through Dexie. Items store a resized photo (about 1200 px) and a thumbnail (about 360 px) as Blobs.
+- Hash routing, so the built `dist/` folder works on any static host.
+- Colour detection (`src/lib/colours.ts`) ignores a uniform background and names colours with fixed hue ranges in
+  CIE LCh. Gold and silver are never detected; pick them by hand.
+- Backups are JSON with base64 photos. Restoring adds items and replaces items with the same id; it never deletes.

@@ -1,0 +1,107 @@
+import Dexie, { type EntityTable } from 'dexie'
+
+export interface Item {
+  id: string
+  createdAt: number
+  updatedAt: number
+  /** Resized photo, about 1200 px on the long side. */
+  photo: Blob
+  /** Square-ish thumbnail for grids, about 360 px. */
+  thumb: Blob
+  name: string
+  type: string
+  /** Main colour first, then up to two accents. */
+  colours: string[]
+  /** Colours detected from the photo, kept so the user can compare. */
+  detectedColours: string[]
+  styles: string[]
+  occasions: string[]
+  warmth: string[]
+  fabrics: string[]
+  pattern: string
+  finishes: string[]
+  uncomfortable: boolean
+  rainFriendly: boolean
+  inLaundry: boolean
+  wornCount: number
+  lastWorn: number | null
+}
+
+export interface CustomTag {
+  id?: number
+  group: string
+  label: string
+}
+
+class WardrobeDB extends Dexie {
+  items!: EntityTable<Item, 'id'>
+  customTags!: EntityTable<CustomTag, 'id'>
+
+  constructor(name = 'wardrobe') {
+    super(name)
+    this.version(1).stores({
+      items: 'id, createdAt, type',
+      customTags: '++id, group, &[group+label]',
+    })
+  }
+}
+
+export const db = new WardrobeDB()
+
+export function newItem(photo: Blob, thumb: Blob, detectedColours: string[]): Item {
+  const now = Date.now()
+  return {
+    id: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    photo,
+    thumb,
+    name: '',
+    type: '',
+    colours: detectedColours.slice(0, 3),
+    detectedColours,
+    styles: [],
+    occasions: [],
+    warmth: [],
+    fabrics: [],
+    pattern: 'Plain',
+    finishes: [],
+    uncomfortable: false,
+    rainFriendly: false,
+    inLaundry: false,
+    wornCount: 0,
+    lastWorn: null,
+  }
+}
+
+/** Required tags still missing; an item with none missing is "tagged". */
+export function missingTags(item: Pick<Item, 'type' | 'colours' | 'styles' | 'warmth'>): string[] {
+  const missing: string[] = []
+  if (!item.type) missing.push('type')
+  if (item.colours.length === 0) missing.push('colour')
+  if (item.styles.length === 0) missing.push('style')
+  if (item.warmth.length === 0) missing.push('warmth')
+  return missing
+}
+
+export function isTagged(item: Item): boolean {
+  return missingTags(item).length === 0
+}
+
+export function displayName(item: Pick<Item, 'name' | 'type' | 'colours'>): string {
+  if (item.name.trim()) return item.name.trim()
+  const colour = item.colours[0]
+  const type = item.type ? item.type.toLowerCase() : 'item'
+  if (!colour) return item.type || 'Untagged item'
+  return `${colour} ${type}`
+}
+
+/** Ask the browser not to evict our data when storage is low. */
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persisted && (await navigator.storage.persisted())) return true
+    return (await navigator.storage?.persist?.()) ?? false
+  } catch {
+    return false
+  }
+}
