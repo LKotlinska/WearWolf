@@ -1,8 +1,8 @@
-# Wardrobe
+# Wearwolf
 
-A personal wardrobe app for Android: photograph your clothes, tag them, and (next) get outfit suggestions that favour
-pieces you haven't worn lately. It is an installable web app (PWA). Everything is stored on the phone; nothing is
-uploaded.
+A personal wardrobe app that hunts down the clothes you forgot you own. Photograph your clothes, tag them, and (next)
+get outfit suggestions that favour pieces you haven't worn lately. It is an installable web app (PWA) for Android.
+Everything is stored on the phone; nothing is uploaded.
 
 ## What works now
 

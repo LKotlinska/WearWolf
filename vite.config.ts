@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Wardrobe',
-        short_name: 'Wardrobe',
-        description: 'Remember your clothes and get outfit ideas.',
+        name: 'Wearwolf',
+        short_name: 'Wearwolf',
+        description: 'Hunts down the clothes you forgot you own.',
         start_url: './',
         scope: './',
         display: 'standalone',

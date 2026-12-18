@@ -63,7 +63,7 @@ export async function createBackup(): Promise<Blob> {
 }
 
 export function backupFileName(date = new Date()): string {
-  return `wardrobe-backup-${date.toISOString().slice(0, 10)}.json`
+  return `wearwolf-backup-${date.toISOString().slice(0, 10)}.json`
 }
 
 export interface RestoreResult {
