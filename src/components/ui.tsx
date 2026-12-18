@@ -1,0 +1,242 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
+import { COLOURS } from '../lib/tags'
+import { Icon } from './Icon'
+
+// Item photos never change after they are added, so their object URLs are cached by
+// item id. Live queries return new Blob objects on every change; without the cache each
+// change would swap the URL and briefly blank the image.
+const urlCache = new Map<string, string>()
+const URL_CACHE_MAX = 800
+
+function cachedUrl(key: string, blob: Blob): string {
+  const hit = urlCache.get(key)
+  if (hit) {
+    urlCache.delete(key)
+    urlCache.set(key, hit)
+    return hit
+  }
+  const url = URL.createObjectURL(blob)
+  urlCache.set(key, url)
+  if (urlCache.size > URL_CACHE_MAX) {
+    const [oldKey, oldUrl] = urlCache.entries().next().value!
+    urlCache.delete(oldKey)
+    URL.revokeObjectURL(oldUrl)
+  }
+  return url
+}
+
+export function ItemImage({ id, kind, blob, alt = '' }: { id: string; kind: 'thumb' | 'photo'; blob: Blob | undefined; alt?: string }) {
+  if (!blob) return null
+  return <img src={cachedUrl(`${id}:${kind}`, blob)} alt={alt} decoding="async" />
+}
+
+export function BottomNav() {
+  return (
+    <nav className="bottom-nav" aria-label="Main">
+      <NavLink to="/" end>
+        <Icon name="hanger" />
+        Wardrobe
+      </NavLink>
+      <NavLink to="/create" className="create" aria-label="Create outfit">
+        <Icon name="sparkle" size={28} />
+      </NavLink>
+      <NavLink to="/favourites">
+        <Icon name="heart" />
+        Favourites
+      </NavLink>
+    </nav>
+  )
+}
+
+/** A bottom sheet built on <dialog>, so focus, Escape and the backdrop behave natively. */
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+}: {
+  open: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+  footer?: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+    >
+      {open && (
+        <>
+          <div className="sheet-head">
+            <h2 id={titleId}>{title}</h2>
+            <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <div className="sheet-body">{children}</div>
+          {footer && <div className="sheet-foot">{footer}</div>}
+        </>
+      )}
+    </dialog>
+  )
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  body,
+  confirmLabel,
+  danger,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean
+  title: string
+  body: ReactNode
+  confirmLabel: string
+  danger?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+  return (
+    <dialog ref={ref} className="confirm" aria-labelledby={titleId} onClose={onCancel}>
+      <h2 id={titleId}>{title}</h2>
+      <p>{body}</p>
+      <div className="row">
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn primary"
+          style={danger ? { background: 'var(--danger)', borderColor: 'var(--danger)', color: '#fff' } : undefined}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
+interface ChipGroupProps {
+  legend: string
+  note?: string
+  options: readonly string[]
+  selected: string[]
+  /** Single choice: picking one replaces the others; picking it again clears it. */
+  single?: boolean
+  /** Show numbers for the order of selection (used for colours). */
+  ordered?: boolean
+  max?: number
+  swatches?: boolean
+  onChange: (next: string[]) => void
+}
+
+export function ChipGroup({ legend, note, options, selected, single, ordered, max, swatches, onChange }: ChipGroupProps) {
+  const toggle = (value: string) => {
+    const on = selected.includes(value)
+    if (single) return onChange(on ? [] : [value])
+    if (on) return onChange(selected.filter((v) => v !== value))
+    if (max && selected.length >= max) return
+    onChange([...selected, value])
+  }
+  return (
+    <fieldset className="chip-group">
+      <legend>
+        {legend} {note && <span className="legend-note">· {note}</span>}
+      </legend>
+      <div className="chips">
+        {options.map((o) => {
+          const index = selected.indexOf(o)
+          const on = index >= 0
+          return (
+            <button key={o} type="button" className="chip" aria-pressed={on} onClick={() => toggle(o)}>
+              {swatches && COLOURS[o] && <span className="swatch" style={{ background: COLOURS[o] }} />}
+              {o}
+              {ordered && on && <span className="order">{index + 1}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
+export function Switch({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string
+  hint?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const id = useId()
+  return (
+    <div className="switch-row">
+      <label className="text" htmlFor={id}>
+        {label}
+        {hint && <span>{hint}</span>}
+      </label>
+      <input id={id} type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </div>
+  )
+}
+
+export function useToast(): [ReactNode, (message: string) => void] {
+  const [message, setMessage] = useState<string | null>(null)
+  useEffect(() => {
+    if (!message) return
+    const t = setTimeout(() => setMessage(null), 3000)
+    return () => clearTimeout(t)
+  }, [message])
+  const node = message ? (
+    <div className="toast" role="status">
+      {message}
+    </div>
+  ) : (
+    <div className="sr-only" role="status" />
+  )
+  return [node, setMessage]
+}
+
+export function EmptyState({ icon, title, children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; children: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="empty-icon">
+        <Icon name={icon} size={32} />
+      </div>
+      <h2>{title}</h2>
+      {children}
+    </div>
+  )
+}
