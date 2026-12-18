@@ -49,7 +49,7 @@ export function Settings() {
       // On Android, sharing lets people save straight to Drive or Files.
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'Wearwolf backup' })
+          await navigator.share({ files: [file], title: 'WearWolf backup' })
         } catch (err) {
           if (err instanceof DOMException && err.name === 'AbortError') return
           // Sharing needs a recent tap; a big backup can take longer to prepare. Download instead.
