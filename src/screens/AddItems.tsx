@@ -181,7 +181,7 @@ export function AddItems() {
                     Later
                   </Link>
                   <button type="button" className="btn primary" disabled={!selectedIds.length} onClick={() => setSheetOpen(true)}>
-                    Tag {selectedIds.length || ''} together
+                    {selectedIds.length === 1 ? 'Tag 1 item' : `Tag ${selectedIds.length || ''} together`}
                   </button>
                 </>
               )}
