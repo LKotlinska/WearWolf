@@ -918,9 +918,15 @@ dialog.confirm .row {
   transform: translateX(20px);
 }
 
+details.more {
+  gap: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 details.more > summary {
   list-style: none;
-  min-height: 56px;
+  min-height: 48px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -933,13 +939,6 @@ details.more > summary::-webkit-details-marker {
   display: none;
 }
 
-details.more > summary .note {
-  font-weight: 400;
-  color: var(--muted);
-  font-size: 13px;
-  flex: 1;
-}
-
 details.more[open] > summary svg {
   transform: rotate(180deg);
 }
@@ -948,7 +947,7 @@ details.more[open] > summary svg {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding-bottom: 8px;
+  padding: 12px 0 16px;
 }
 
 /* Empty states */
