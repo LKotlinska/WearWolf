@@ -104,17 +104,15 @@ export function ItemDetail() {
           <Link to="/" className="icon-btn" aria-label="Back to wardrobe">
             <Icon name="back" />
           </Link>
-          <span className="spacer" />
+          <div className="title-block">
+            <h1 className="item-title">{displayName(item)}</h1>
+            <p className="subtitle">{wornText(item.wornCount, item.lastWorn)}</p>
+          </div>
           <ItemMenu id={id} onDelete={() => setConfirmDelete(true)} />
         </div>
 
         <div className="hero-photo">
           <ItemImage id={item.id} kind="photo" blob={item.photo} alt={displayName(item)} />
-        </div>
-
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, letterSpacing: '-0.02em' }}>{displayName(item)}</h1>
-          <p className="subtitle">{wornText(item.wornCount, item.lastWorn)}</p>
         </div>
 
         {needs.length > 0 && (

@@ -1066,3 +1066,11 @@ details.more[open] > summary svg {
     transition: none !important;
   }
 }
+
+.top-bar .item-title {
+  font-size: 20px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
