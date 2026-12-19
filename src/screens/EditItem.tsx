@@ -75,7 +75,7 @@ function EditItemForm({ id }: { id: string }) {
 
         <div className="row edit-head">
           <div className="edit-photo">
-            <ItemImage id={draft.id} kind="thumb" blob={draft.thumb} />
+            <ItemImage id={draft.id} kind="photo" blob={draft.photo} alt="" />
           </div>
           <label className="field-label" style={{ flex: 1, minWidth: 0 }}>
             Name

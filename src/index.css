@@ -1,4 +1,4 @@
-@import '@fontsource-variable/inter';
+@import "@fontsource-variable/inter";
 
 :root {
   --bg: #f3f4f4;
@@ -18,13 +18,13 @@
   --shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
   --nav-h: 76px;
   color-scheme: light;
-  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   --bg: #141617;
   --card: #1f2224;
   --tile: #26292b;
@@ -283,7 +283,7 @@ a {
   gap: 8px;
 }
 
-.chip[aria-pressed='true'] {
+.chip[aria-pressed="true"] {
   background: var(--sel);
   border-color: var(--sel);
   color: var(--sel-fg);
@@ -310,7 +310,7 @@ a {
   flex: none;
 }
 
-:root[data-theme='dark'] .swatch {
+:root[data-theme="dark"] .swatch {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
@@ -449,7 +449,7 @@ a {
   background: #2f5d50;
 }
 
-.tile.selectable[aria-pressed='true'] {
+.tile.selectable[aria-pressed="true"] {
   outline: 3px solid var(--sel);
   outline-offset: -3px;
 }
@@ -469,7 +469,7 @@ a {
   color: #fff;
 }
 
-.tile.selectable[aria-pressed='true'] .check {
+.tile.selectable[aria-pressed="true"] .check {
   background: var(--sel);
   border-color: var(--sel);
   color: var(--sel-fg);
@@ -537,7 +537,7 @@ a {
   color: var(--muted);
 }
 
-.bottom-nav a[aria-current='page'] {
+.bottom-nav a[aria-current="page"] {
   color: var(--text);
   font-weight: 600;
 }
@@ -835,18 +835,21 @@ dialog.confirm .row {
 }
 
 .edit-head {
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  align-items: stretch;
   gap: 16px;
 }
 
 .edit-head .field-label {
-  flex: 1;
   min-width: 0;
 }
 
 .edit-photo {
-  width: 112px;
-  height: 112px;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 60dvh;
   border-radius: 12px;
   overflow: hidden;
   background: var(--tile);
@@ -911,7 +914,7 @@ dialog.confirm .row {
 }
 
 .switch::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 3px;
   left: 3px;
@@ -1011,7 +1014,7 @@ details.more[open] > summary svg {
   color: #6b3d12;
 }
 
-:root[data-theme='dark'] .banner.warn {
+:root[data-theme="dark"] .banner.warn {
   background: #3a2c1d;
   color: #f2c99a;
 }
@@ -1052,7 +1055,7 @@ details.more[open] > summary svg {
   border-left: 1px solid var(--chip-border);
 }
 
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-pressed="true"] {
   background: var(--sel);
   color: var(--sel-fg);
 }
