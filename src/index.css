@@ -1495,3 +1495,34 @@ dialog.sheet .search {
   font-size: 13px;
   flex: none;
 }
+
+/* Local weather on Create outfit */
+.local-weather-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.local-weather {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.local-weather .hint {
+  flex: 1 1 180px;
+}
+
+.link-btn {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sel);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -2,7 +2,8 @@
 
 A personal wardrobe app that hunts down the clothes you forgot you own. Photograph your clothes, tag them, and get
 outfit suggestions that favour pieces you haven't worn lately. It is an installable web app (PWA) for Android.
-Everything is stored on the phone; nothing is uploaded.
+Everything is stored on the phone; nothing is uploaded. The only thing that ever leaves the phone is a rounded
+location (about 10 km), and only if you turn on local weather.
 
 ## What works now
 
@@ -12,7 +13,9 @@ Everything is stored on the phone; nothing is uploaded.
 - Browse the wardrobe, search, and filter by type, colour, style, occasion, warmth, fabric and pattern. 32 colours:
   12 basic ones plus shades such as navy, cream, olive and burgundy, which also match their basic colour in filters.
 - Item detail with "Wore it today", "Mark in laundry" and "Build around this"; edit and delete items.
-- Create outfit: pick the weather, rain, occasion, a style and "Comfy only", or start from one piece.
+- Create outfit: pick the weather, rain, occasion, a style and "Comfy only", or start from one piece. Everything is
+  optional; with no weather picked, warmth is ignored. "Use today's weather here" fills in weather and rain from
+  the local forecast ([Open-Meteo](https://open-meteo.com), free, no account).
 - Outfit result: tap a piece to swap or lock it, add a layer or accessory, shuffle, save to Favourites, mark every
   piece as worn, and give a thumbs up or down (down means that combination is never suggested again).
 - Forgotten items: clothes not worn in 2 months, oldest first, each with "Build around this". A banner on the
@@ -26,7 +29,7 @@ Everything is stored on the phone; nothing is uploaded.
 ```sh
 npm install
 npm run dev      # local dev server
-npm test         # unit tests (colour detection, outfits, filters, tagging, backup, migrations)
+npm test         # unit tests (colour detection, outfits, weather, filters, tagging, backup, migrations)
 npm run build    # type-check and build to dist/
 npm run preview  # serve the built app
 ```

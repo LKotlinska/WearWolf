@@ -20,7 +20,7 @@ function item(type: string, colour: string, extra: Partial<Item> = {}): Item {
   }
 }
 
-const settings = (s: Partial<OutfitSettings> = {}): OutfitSettings => ({ ...DEFAULT_SETTINGS, ...s })
+const settings = (s: Partial<OutfitSettings> = {}): OutfitSettings => ({ ...DEFAULT_SETTINGS, weather: 'Mild', ...s })
 const opts = (seed = 1) => ({ now: NOW, rng: seededRng(seed) })
 const types = (pieces: Item[]) => pieces.map((p) => p.type)
 
@@ -36,6 +36,12 @@ describe('eligible', () => {
       item('Shirt', 'Grey', { styles: [] }),
     ]
     expect(eligible(list, settings({ comfy: true, occasion: 'Everyday' }))).toEqual([ok])
+  })
+
+  it('ignores warmth when no weather is picked', () => {
+    const list = [item('Shirt', 'White', { warmth: ['Hot'] }), item('Coat', 'Black', { warmth: ['Cold'] })]
+    expect(eligible(list, settings({ weather: null }))).toHaveLength(2)
+    expect(eligible(list, settings({ weather: 'Hot' }))).toHaveLength(1)
   })
 
   it('treats items without an occasion as everyday', () => {
@@ -109,6 +115,14 @@ describe('generate', () => {
     const r = generate([item('Shirt', 'White'), item('Boots', 'Black')], settings({ weather: 'Cold' }), opts())
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.message).toMatch(/no bottoms or dresses/)
+  })
+
+  it('builds outfits from all warmths when no weather is picked', () => {
+    const wardrobe = [item('Shirt', 'White', { warmth: ['Hot'] }), item('Trousers', 'Black', { warmth: ['Cold'] }), item('Boots', 'Black')]
+    const r = generate(wardrobe, settings({ weather: null }), opts())
+    expect(r.ok).toBe(true)
+    const none = generate([item('Shirt', 'White')], settings({ weather: null }), opts())
+    if (!none.ok) expect(none.message).toMatch(/^Not enough clothes for these settings: no bottoms or dresses fit. Add and tag more clothes.$/)
   })
 
   it('starts from a piece in the picked style', () => {

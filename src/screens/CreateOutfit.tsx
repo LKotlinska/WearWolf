@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
+import { LocalWeatherRow } from '../components/LocalWeather'
 import { PiecePicker } from '../components/PiecePicker'
 import { BottomNav, ChipGroup, EmptyState, ItemImage, Switch } from '../components/ui'
 import { db, displayName } from '../lib/db'
@@ -58,20 +59,23 @@ export function CreateOutfit() {
         <div className="top-bar">
           <div className="title-block">
             <h1>Create outfit</h1>
-            <p className="subtitle">Pick what today needs. Everything except weather is optional.</p>
+            <p className="subtitle">Pick what today needs. Everything is optional.</p>
           </div>
         </div>
 
         <fieldset className="chip-group">
-          <legend>Weather</legend>
+          <legend>
+            Weather <span className="legend-note">· any if none picked</span>
+          </legend>
           <div className="weather-row">
             {WEATHERS.map((w) => (
-              <button key={w} type="button" className="chip weather" aria-pressed={settings.weather === w} onClick={() => set({ weather: w })}>
+              <button key={w} type="button" className="chip weather" aria-pressed={settings.weather === w} onClick={() => set({ weather: settings.weather === w ? null : w })}>
                 <Icon name={WEATHER_ICON[w]} size={22} />
                 {w}
               </button>
             ))}
           </div>
+          <LocalWeatherRow onForecast={(w) => set({ weather: w.weather, rain: w.rain })} />
           <Switch label="Rain" hint="Prefer rain-friendly shoes and outerwear" checked={settings.rain} onChange={(rain) => set({ rain })} />
         </fieldset>
 

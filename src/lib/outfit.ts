@@ -8,7 +8,8 @@ export const WEATHERS = ['Hot', 'Warm', 'Mild', 'Cold'] as const
 export type Weather = (typeof WEATHERS)[number]
 
 export interface OutfitSettings {
-  weather: Weather
+  /** null means any weather: warmth is ignored. */
+  weather: Weather | null
   rain: boolean
   /** null means any occasion. */
   occasion: string | null
@@ -20,7 +21,7 @@ export interface OutfitSettings {
 }
 
 export const DEFAULT_SETTINGS: OutfitSettings = {
-  weather: 'Mild',
+  weather: null,
   rain: false,
   occasion: null,
   style: null,
@@ -83,7 +84,7 @@ export function slotOf(item: Pick<Item, 'type'>): Slot | null {
 export function eligible(items: Item[], s: OutfitSettings): Item[] {
   return items.filter((i) => {
     if (!isTagged(i) || i.inLaundry || !slotOf(i)) return false
-    if (!i.warmth.includes(s.weather)) return false
+    if (s.weather && !i.warmth.includes(s.weather)) return false
     if (s.comfy && i.uncomfortable) return false
     if (s.occasion) {
       const occasions = i.occasions.length ? i.occasions : ['Everyday']
@@ -334,10 +335,12 @@ function pick<T>(list: T[], rng: Rng): T | undefined {
   return list.length ? list[Math.floor(rng() * list.length)] : undefined
 }
 
-const LAYER_CHANCE: Record<Weather, number> = { Cold: 0.9, Mild: 0.5, Warm: 0.15, Hot: 0 }
-const MAX_ACCESSORIES: Record<Weather, number> = { Cold: 2, Mild: 2, Warm: 2, Hot: 1 }
+// 'Any' is for when no weather is picked: a layer and tights now and then.
+const LAYER_CHANCE: Record<Weather | 'Any', number> = { Cold: 0.9, Mild: 0.5, Warm: 0.15, Hot: 0, Any: 0.35 }
+const MAX_ACCESSORIES: Record<Weather | 'Any', number> = { Cold: 2, Mild: 2, Warm: 2, Hot: 1, Any: 2 }
 
-function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], weather: Weather, rng: Rng): Item[] | null {
+function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], picked: Weather | null, rng: Rng): Item[] | null {
+  const weather = picked ?? 'Any'
   const out = [...fixed]
   const has = (slot: Slot) => out.some((p) => slotOf(p) === slot)
   const add = (slot: Slot) => {
@@ -366,7 +369,7 @@ function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], weather: Weather, r
   if (!has('shoes')) add('shoes')
   if (!has('layer') && rng() < LAYER_CHANCE[weather]) add('layer')
   const legsShow = out.some((p) => p.type === 'Skirt' || p.type === 'Shorts' || p.type === 'Dress')
-  if (!has('legwear') && legsShow && (weather === 'Cold' || weather === 'Mild') && rng() < 0.5) add('legwear')
+  if (!has('legwear') && legsShow && (weather === 'Cold' || weather === 'Mild' || weather === 'Any') && rng() < (weather === 'Any' ? 0.3 : 0.5)) add('legwear')
 
   const wanted = Math.floor(rng() * (MAX_ACCESSORIES[weather] + 1))
   for (let n = out.filter((p) => slotOf(p) === 'accessory').length; n < wanted; n++) {
@@ -425,6 +428,11 @@ export function generate(items: Item[], settings: OutfitSettings, opts: Generate
   return { ok: true, outfit: best[Math.floor(rng() * best.length)] }
 }
 
+function tagHint(s: OutfitSettings): string {
+  const tags = [s.weather ? `${s.weather} warmth` : null, s.occasion].filter(Boolean)
+  return tags.length ? `Tag more clothes with ${tags.join(' and ')}, or change the settings.` : 'Add and tag more clothes.'
+}
+
 function missingMessage(pool: Record<Slot, Item[]>, fixed: Item[], s: OutfitSettings): string | null {
   const fixedSlots = new Set(fixed.map((f) => slotOf(f)))
   if (fixedSlots.has('onePiece')) return null
@@ -432,10 +440,10 @@ function missingMessage(pool: Record<Slot, Item[]>, fixed: Item[], s: OutfitSett
   const bottoms = pool.bottom.length + (fixedSlots.has('bottom') ? 1 : 0)
   if ((tops && bottoms) || (pool.onePiece.length && !fixedSlots.has('top') && !fixedSlots.has('bottom'))) return null
 
-  const when = [lower(s.weather), s.occasion ? lower(s.occasion) : null].filter(Boolean).join(', ')
+  const when = [s.weather ? `${lower(s.weather)} weather` : null, s.occasion ? lower(s.occasion) : null].filter(Boolean).join(', ') || 'these settings'
   const missing = !tops && !bottoms ? 'tops and bottoms' : !tops ? 'tops' : 'bottoms'
   const extra = s.comfy ? ' Turning off Comfy only may help.' : ''
-  return `Not enough clothes for ${when}: no ${missing}${pool.onePiece.length ? '' : ' or dresses'} fit. Tag more clothes with ${s.weather} warmth${s.occasion ? ` and ${s.occasion}` : ''}, or change the settings.${extra}`
+  return `Not enough clothes for ${when}: no ${missing}${pool.onePiece.length ? '' : ' or dresses'} fit. ${tagHint(s)}${extra}`
 }
 
 // Swap

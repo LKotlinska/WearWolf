@@ -21,6 +21,11 @@ import {
 /** Slots that can be left out of an outfit. */
 const OPTIONAL: Slot[] = ['layer', 'legwear', 'accessory', 'shoes']
 
+function fitsText(s: OutfitSettings): string {
+  const parts = [s.weather ? `${s.weather.toLowerCase()} weather` : null, s.occasion?.toLowerCase()].filter(Boolean)
+  return parts.length ? `Fits ${parts.join(', ')}.` : 'Fits any weather and occasion.'
+}
+
 export function OutfitResult() {
   const current = useCurrentOutfit()
   const items = useLiveQuery(() => db.items.toArray(), [])
@@ -56,7 +61,7 @@ export function OutfitResult() {
           </Link>
           <div className="title-block">
             <h1 className="item-title">
-              {s.weather} · {s.occasion ?? 'Any occasion'}
+              {s.weather ?? 'Any weather'} · {s.occasion ?? 'Any occasion'}
             </h1>
             <p className="subtitle">{subtitle}</p>
           </div>
@@ -242,8 +247,7 @@ function SwapSheet({
       }
     >
       <p className="hint">
-        Fits {settings.weather.toLowerCase()}
-        {settings.occasion ? `, ${settings.occasion.toLowerCase()}` : ''} weather. Best match first.
+        {fitsText(settings)} Best match first.
       </p>
       {piece && (
         <div className="option-list">
