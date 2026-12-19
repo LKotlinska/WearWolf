@@ -1,8 +1,8 @@
 // Outfit generator: filter, build, score, pick. Pure functions so they can be unit tested.
-// Points (out of 100): colour 30, style 25, not worn lately 20, pattern 15, fabric 10.
+// Points (out of 100): colour 25, style 20, not worn lately 20, pieces go together 15, pattern 10, fabric 10.
 
 import { displayName, isTagged, type Item } from './db'
-import { familyOf } from './tags'
+import { familyOf, subtypesOf } from './tags'
 
 export const WEATHERS = ['Hot', 'Warm', 'Mild', 'Cold'] as const
 export type Weather = (typeof WEATHERS)[number]
@@ -64,7 +64,6 @@ const TYPE_SLOT: Record<string, Slot> = {
   Dress: 'onePiece',
   Jumpsuit: 'onePiece',
   Shoes: 'shoes',
-  Boots: 'shoes',
   Tights: 'legwear',
   Bag: 'accessory',
   Jewellery: 'accessory',
@@ -76,6 +75,109 @@ const TYPE_SLOT: Record<string, Slot> = {
 /** The slot an item fills, or null for types the generator doesn't know (such as custom types). */
 export function slotOf(item: Pick<Item, 'type'>): Slot | null {
   return TYPE_SLOT[item.type] ?? null
+}
+
+/** The item's kind, if it has one that belongs to its type. */
+function kindOf(item: Item): string {
+  return item.subtype && subtypesOf(item.type).includes(item.subtype) ? item.subtype : ''
+}
+
+// Layers
+
+/** How an item layers: a light layer (a cardigan, or a shirt worn open), a jacket or a coat. */
+export type LayerRole = 'light' | 'jacket' | 'coat'
+
+/** Tops a shirt can be worn open over. Nothing goes under a sweater. */
+const UNDER_OPEN_SHIRT = new Set(['T-shirt', 'Top'])
+
+/** The top worn underneath, and a shirt worn open over it when there are two tops. */
+function tops(pieces: Item[]): { base?: Item; open?: Item } {
+  const all = pieces.filter((p) => slotOf(p) === 'top')
+  if (all.length < 2) return { base: all[0] }
+  const open = all.find((p) => p.type === 'Shirt')
+  return { base: all.find((p) => p !== open), open }
+}
+
+export function layerRole(item: Item, pieces: Item[] = []): LayerRole | null {
+  if (item.type === 'Cardigan') return 'light'
+  if (item.type === 'Jacket') return 'jacket'
+  if (item.type === 'Coat') return 'coat'
+  if (item.type === 'Shirt' && tops(pieces).open === item) return 'light'
+  return null
+}
+
+/**
+ * Whether the pieces layer the way people wear them: one top, or a shirt worn open over a
+ * T-shirt or top; at most one light layer, one jacket and one coat; a light layer goes under a coat, not a jacket.
+ */
+export function layersWork(pieces: Item[]): boolean {
+  const topCount = pieces.filter((p) => slotOf(p) === 'top').length
+  if (topCount > 2) return false
+  if (topCount === 2) {
+    const { base, open } = tops(pieces)
+    if (!open || !base || !UNDER_OPEN_SHIRT.has(base.type)) return false
+  }
+  const roles = pieces.map((p) => layerRole(p, pieces))
+  const count = (r: LayerRole) => roles.filter((x) => x === r).length
+  if (count('light') > 1 || count('jacket') > 1 || count('coat') > 1) return false
+  return !(count('light') && count('jacket'))
+}
+
+/** One sentence on how the layers go together, if there is more than one. */
+function layerSentence(pieces: Item[], name: (p: Item) => string): string | null {
+  const coat = pieces.find((p) => p.type === 'Coat')
+  const jacket = pieces.find((p) => p.type === 'Jacket')
+  const { base, open } = tops(pieces)
+  const cardigan = pieces.find((p) => p.type === 'Cardigan')
+  const under = base ?? pieces.find((p) => slotOf(p) === 'onePiece')
+  if (coat && jacket) return `The ${name(coat)} goes over the ${name(jacket)}.`
+  if (open && base) return `The ${name(open)} is worn open over the ${name(base)}.`
+  if (cardigan && under) return `The ${name(cardigan)} layers over the ${name(under)}.`
+  return null
+}
+
+// Dressiness: 1 casual, 2 smart, 3 dressy
+
+const KIND_DRESSINESS: Record<string, number> = {
+  Trainers: 1, Heels: 3, Flats: 2, Loafers: 2, Sandals: 1, Boots: 2, 'Ankle boots': 2,
+  Blazer: 3, 'Denim jacket': 1, 'Leather jacket': 2, Bomber: 1, 'Rain jacket': 1,
+  'Wool coat': 3, Trench: 3, Puffer: 1,
+  'Crew neck': 2, 'V-neck': 2, Turtleneck: 2,
+  'Tank top': 1, 'Crop top': 1, Bodysuit: 2,
+  Tailored: 3, 'Wide-leg': 2, Cargo: 1, Leggings: 1,
+}
+const TYPE_DRESSINESS: Record<string, number> = {
+  'T-shirt': 1, Hoodie: 1, Sweatshirt: 1, Jeans: 1, Shorts: 1, Blouse: 3,
+}
+const DRESSY_STYLES = new Set(['Elegant', 'Formal', 'Glamorous'])
+const CASUAL_STYLES = new Set(['Sporty', 'Beach', 'Comfy'])
+
+/** How dressy a piece is: from its kind when it has one, else its type nudged by its occasions and styles. */
+export function dressiness(item: Item): number {
+  const kind = KIND_DRESSINESS[kindOf(item)]
+  if (kind) return kind
+  let level = TYPE_DRESSINESS[item.type] ?? 2
+  if (item.occasions.some((o) => o === 'Formal' || o === 'Evening') || item.styles.some((s) => DRESSY_STYLES.has(s))) level++
+  if (item.styles.some((s) => CASUAL_STYLES.has(s))) level--
+  return Math.max(1, Math.min(3, level))
+}
+
+/** Pairs that rarely work, by kind or type. */
+const CLASHES: [string, string][] = [
+  ['Puffer', 'Heels'],
+  ['Hoodie', 'Blazer'],
+  ['Sandals', 'Wool coat'],
+  ['Sandals', 'Puffer'],
+]
+
+/** Pieces of a like dressiness go together; a known clash scores nothing. */
+function togetherScore(pieces: Item[]): { points: number; level?: number } {
+  const main = pieces.filter((p) => slotOf(p) !== 'accessory' && slotOf(p) !== 'legwear')
+  const labels = new Set(main.map((p) => kindOf(p) || p.type))
+  if (CLASHES.some(([a, b]) => labels.has(a) && labels.has(b))) return { points: 0 }
+  const levels = main.map(dressiness)
+  const spread = Math.max(...levels) - Math.min(...levels)
+  return { points: [15, 11, 3][spread], level: spread === 0 ? levels[0] : undefined }
 }
 
 // Filter
@@ -272,7 +374,15 @@ export function scoreOutfit(pieces: Item[], ctx: ScoreContext): Scored {
   const { settings, now = Date.now() } = ctx
   const colour = colourScore(pieces)
   const style = styleScore(pieces, settings.style)
-  let score = colour.points + style.points + freshnessScore(pieces, now) + patternScore(pieces) + fabricScore(pieces)
+  const together = togetherScore(pieces)
+  // The colour, style and pattern scores are rated out of 30, 25 and 15; scaled to their share of 100.
+  let score =
+    Math.round((colour.points * 25) / 30) +
+    Math.round((style.points * 20) / 25) +
+    freshnessScore(pieces, now) +
+    together.points +
+    Math.round((patternScore(pieces) * 10) / 15) +
+    fabricScore(pieces)
 
   if (settings.rain) {
     const shoes = pieces.find((p) => slotOf(p) === 'shoes')
@@ -291,8 +401,13 @@ export function scoreOutfit(pieces: Item[], ctx: ScoreContext): Scored {
   } else if (settings.style) {
     sentences.push(`Nothing in ${settings.style} fits these settings, so this one is style-free.`)
   }
+  const layering = layerSentence(pieces, name)
   const layer = pieces.find((p) => slotOf(p) === 'layer')
-  if (layer && (settings.weather === 'Cold' || settings.weather === 'Mild')) sentences.push(`The ${name(layer)} keeps it warm.`)
+  if (layering) sentences.push(layering)
+  else if (layer && (settings.weather === 'Cold' || settings.weather === 'Mild')) sentences.push(`The ${name(layer)} keeps it warm.`)
+  if (together.level && together.level >= 2 && pieces.length >= 3) {
+    sentences.push(`Everything is equally ${together.level === 3 ? 'dressy' : 'smart'}.`)
+  }
   if (settings.rain) {
     const dry = pieces.filter((p) => p.rainFriendly).map(name)
     if (dry.length) sentences.push(`The ${dry.join(' and ')} ${dry.length > 1 ? 'are' : 'is'} rain-friendly.`)
@@ -312,8 +427,11 @@ export function unwornText(days: number): string {
   return months === 1 ? 'a month' : `${months} months`
 }
 
+/** Top of the body to the feet: the coat before the jacket before a cardigan, a shirt worn open after the top under it. */
 export function sortPieces(pieces: Item[]): Item[] {
-  return [...pieces].sort((a, b) => SLOT_ORDER.indexOf(slotOf(a)!) - SLOT_ORDER.indexOf(slotOf(b)!))
+  const LAYER_RANK: Record<string, number> = { Coat: 0, Jacket: 1, Cardigan: 2 }
+  const rank = (p: Item) => SLOT_ORDER.indexOf(slotOf(p)!) * 10 + (LAYER_RANK[p.type] ?? 0) + (layerRole(p, pieces) === 'light' && p.type === 'Shirt' ? 1 : 0)
+  return [...pieces].sort((a, b) => rank(a) - rank(b))
 }
 
 // Build
@@ -366,10 +484,30 @@ function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], picked: Weather | n
     } else return null
   }
 
+  const addFrom = (list: Item[]) => {
+    const choice = pick(
+      list.filter((p) => !out.includes(p)),
+      rng,
+    )
+    if (choice) out.push(choice)
+  }
+  const hasType = (type: string) => out.some((p) => p.type === type)
+
   if (!has('shoes')) add('shoes')
   if (!has('layer') && rng() < LAYER_CHANCE[weather]) add('layer')
+  // Cold: a coat over a jacket (not a rain jacket) or a cardigan, now and then.
+  const underCoat = out.some((p) => p.type === 'Cardigan' || (p.type === 'Jacket' && kindOf(p) !== 'Rain jacket'))
+  if (weather === 'Cold' && underCoat && !hasType('Coat') && rng() < 0.5) addFrom(pool.layer.filter((p) => p.type === 'Coat'))
+  // A shirt worn open over a T-shirt or top, when no cardigan or jacket is on.
+  const { base, open } = tops(out)
+  if (weather !== 'Hot' && base && !open && UNDER_OPEN_SHIRT.has(base.type) && !hasType('Cardigan') && !hasType('Jacket') && rng() < 0.25) {
+    addFrom(pool.top.filter((p) => p.type === 'Shirt'))
+  }
+
   const legsShow = out.some((p) => p.type === 'Skirt' || p.type === 'Shorts' || p.type === 'Dress')
-  if (!has('legwear') && legsShow && (weather === 'Cold' || weather === 'Mild' || weather === 'Any') && rng() < (weather === 'Any' ? 0.3 : 0.5)) add('legwear')
+  const mini = out.some((p) => kindOf(p) === 'Mini')
+  const legwearChance = weather === 'Any' ? 0.3 : mini ? 0.75 : 0.5
+  if (!has('legwear') && legsShow && (weather === 'Cold' || weather === 'Mild' || weather === 'Any') && rng() < legwearChance) add('legwear')
 
   const wanted = Math.floor(rng() * (MAX_ACCESSORIES[weather] + 1))
   for (let n = out.filter((p) => slotOf(p) === 'accessory').length; n < wanted; n++) {
@@ -413,6 +551,8 @@ export function generate(items: Item[], settings: OutfitSettings, opts: Generate
   for (let i = 0; i < attempts; i++) {
     const pieces = buildOne(pool, fixed, settings.weather, rng)
     if (!pieces) continue
+    // Locked pieces may already layer oddly; otherwise keep only combinations people wear.
+    if (!layersWork(pieces) && layersWork(fixed)) continue
     const key = outfitKey(pieces.map((p) => p.id))
     if (seen.has(key) || disliked.has(key)) continue
     seen.set(key, scoreOutfit(pieces, { settings, now, liked }))
@@ -461,7 +601,11 @@ export function alternatives(items: Item[], current: Item[], replace: Item, sett
   const rest = current.filter((p) => p.id !== replace.id)
   const restTypes = new Set(rest.map((p) => p.type))
   const options = eligible(items, settings).filter(
-    (i) => slotOf(i) === slot && !current.some((p) => p.id === i.id) && (slot !== 'accessory' || !restTypes.has(i.type)),
+    (i) =>
+      slotOf(i) === slot &&
+      !current.some((p) => p.id === i.id) &&
+      (slot !== 'accessory' || !restTypes.has(i.type)) &&
+      layersWork([...rest, i]),
   )
   return options
     .map((item) => {

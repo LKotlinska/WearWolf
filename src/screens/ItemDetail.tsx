@@ -37,7 +37,7 @@ export function ItemDetail() {
   const wornToday = item.lastWorn !== null && new Date(item.lastWorn).toDateString() === new Date().toDateString()
   const needs = missingTags(item)
   const rows: [string, React.ReactNode][] = [
-    ['Type', item.type || '—'],
+    ['Type', item.type ? [item.type, item.subtype].filter(Boolean).join(' · ') : '—'],
     [
       'Colour',
       item.colours.length

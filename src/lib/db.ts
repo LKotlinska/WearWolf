@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { migrateStyles, STYLES } from './tags'
+import { migrateStyles, migrateType, STYLES, subtypeNoun } from './tags'
 
 export interface Item {
   id: string
@@ -15,6 +15,8 @@ export interface Item {
   crop?: { x: number; y: number; w: number; h: number }
   name: string
   type: string
+  /** An optional finer kind of the type, such as Heels for Shoes (see SUBTYPES). Empty or missing: none. */
+  subtype?: string
   /** Main colour first, then up to two accents. */
   colours: string[]
   /** Colours detected from the photo, kept so the user can compare. */
@@ -91,6 +93,18 @@ export class WardrobeDB extends Dexie {
       outfits: 'id, createdAt',
       votes: 'key',
     })
+    // v4: types can have kinds; Boots became Shoes → Boots.
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table<Item, string>('items')
+          .where('type')
+          .equals('Boots')
+          .modify((item) => {
+            Object.assign(item, migrateType(item))
+          })
+      })
   }
 }
 
@@ -114,6 +128,7 @@ export function newItem(photo: Blob, thumb: Blob, detectedColours: string[]): It
     thumb,
     name: '',
     type: '',
+    subtype: '',
     colours: detectedColours.slice(0, 3),
     detectedColours,
     styles: [],
@@ -144,10 +159,10 @@ export function isTagged(item: Item): boolean {
   return missingTags(item).length === 0
 }
 
-export function displayName(item: Pick<Item, 'name' | 'type' | 'colours'>): string {
+export function displayName(item: Pick<Item, 'name' | 'type' | 'colours' | 'subtype'>): string {
   if (item.name.trim()) return item.name.trim()
   const colour = item.colours[0]
-  const type = item.type ? item.type.toLowerCase() : 'item'
+  const type = subtypeNoun(item.type, item.subtype) ?? (item.type ? item.type.toLowerCase() : 'item')
   if (!colour) return item.type || 'Untagged item'
   return `${colour} ${type}`
 }

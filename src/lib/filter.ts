@@ -1,7 +1,7 @@
 import { displayName, type Item } from './db'
-import { familyOf } from './tags'
+import { familyOf, subtypesOf } from './tags'
 
-export const FILTER_GROUPS = ['Type', 'Colour', 'Style', 'Occasion', 'Warmth', 'Fabric', 'Pattern'] as const
+export const FILTER_GROUPS = ['Type', 'Kind', 'Colour', 'Style', 'Occasion', 'Warmth', 'Fabric', 'Pattern'] as const
 export type FilterGroup = (typeof FILTER_GROUPS)[number]
 export type Filters = Partial<Record<FilterGroup, string[]>>
 
@@ -9,6 +9,8 @@ function values(item: Item, group: FilterGroup): string[] {
   switch (group) {
     case 'Type':
       return item.type ? [item.type] : []
+    case 'Kind':
+      return item.subtype ? [item.subtype] : []
     case 'Colour':
       // A shade also counts as its family: filtering on Blue finds navy too.
       return [...new Set([...item.colours, ...item.colours.map(familyOf)])]
@@ -51,5 +53,17 @@ export function activeFilters(filters: Filters): { group: FilterGroup; value: st
 export function toggleFilter(filters: Filters, group: FilterGroup, value: string): Filters {
   const current = filters[group] ?? []
   const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value]
-  return { ...filters, [group]: next }
+  return withValidKinds({ ...filters, [group]: next })
+}
+
+/** Kinds of the picked types, in order. Kinds are offered only once a type with kinds is picked. */
+export function kindOptions(filters: Filters): string[] {
+  return [...new Set((filters.Type ?? []).flatMap(subtypesOf))]
+}
+
+/** Drop picked kinds that belong to none of the picked types, such as after a type is unpicked. */
+export function withValidKinds(filters: Filters): Filters {
+  if (!filters.Kind?.length) return filters
+  const valid = kindOptions(filters)
+  return { ...filters, Kind: filters.Kind.filter((k) => valid.includes(k)) }
 }
