@@ -1,7 +1,7 @@
 # WearWolf
 
-A personal wardrobe app that hunts down the clothes you forgot you own. Photograph your clothes, tag them, and (next)
-get outfit suggestions that favour pieces you haven't worn lately. It is an installable web app (PWA) for Android.
+A personal wardrobe app that hunts down the clothes you forgot you own. Photograph your clothes, tag them, and get
+outfit suggestions that favour pieces you haven't worn lately. It is an installable web app (PWA) for Android.
 Everything is stored on the phone; nothing is uploaded.
 
 ## What works now
@@ -10,18 +10,22 @@ Everything is stored on the phone; nothing is uploaded.
   on the phone.
 - Tag several items together, or one by one. Items missing type, colour, style or warmth wait in "To tag".
 - Browse the wardrobe, search, and filter by type, colour, style, occasion, warmth, fabric and pattern.
-- Item detail with "Wore it today" and "Mark in laundry"; edit and delete items.
+- Item detail with "Wore it today", "Mark in laundry" and "Build around this"; edit and delete items.
+- Create outfit: pick the weather, rain, occasion, a style and "Comfy only", or start from one piece.
+- Outfit result: tap a piece to swap or lock it, add a layer or accessory, shuffle, save to Favourites, mark every
+  piece as worn, and give a thumbs up or down (down means that combination is never suggested again).
+- Forgotten items: clothes not worn in 2 months, oldest first, each with "Build around this". A banner on the
+  wardrobe screen shows how many there are.
+- Favourites: saved outfits, filtered by weather or style, each with times worn and last worn.
 - Settings: back up the whole wardrobe to one file and restore it, add your own styles, fabrics and types, and choose
   light, dark or follow-phone.
-
-Outfit creation and favourites are the next milestone; their tabs show a placeholder for now.
 
 ## Develop
 
 ```sh
 npm install
 npm run dev      # local dev server
-npm test         # unit tests (colour detection, filters, tagging, backup)
+npm test         # unit tests (colour detection, outfits, filters, tagging, backup, migrations)
 npm run build    # type-check and build to dist/
 npm run preview  # serve the built app
 ```
@@ -36,4 +40,7 @@ To try it on a phone during development, run `npm run dev -- --host` and open th
 - Hash routing, so the built `dist/` folder works on any static host.
 - Colour detection (`src/lib/colours.ts`) ignores a uniform background and names colours with fixed hue ranges in
   CIE LCh. Gold and silver are never detected; pick them by hand.
-- Backups are JSON with base64 photos. Restoring adds items and replaces items with the same id; it never deletes.
+- Outfits (`src/lib/outfit.ts`) come from rules, not AI: filter by weather, occasion, comfort and laundry; build
+  a top and bottom or a dress, shoes, a layer when it is cold, and accessories; score about 500 combinations out of
+  100 (colour 30, style 25, not worn lately 20, pattern 15, fabric 10); then pick randomly among the best few.
+- Backups are JSON with base64 photos, plus saved outfits and votes. Restoring adds items and replaces items with the same id; it never deletes.

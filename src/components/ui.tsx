@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { COLOURS } from '../lib/tags'
 import { Icon } from './Icon'
 
@@ -249,6 +249,66 @@ export function EmptyState({ icon, title, children }: { icon: Parameters<typeof 
       </div>
       <h2>{title}</h2>
       {children}
+    </div>
+  )
+}
+
+export interface MenuAction {
+  label: string
+  icon: Parameters<typeof Icon>[0]['name']
+  /** A link, or an action to run. */
+  to?: string
+  onSelect?: () => void
+  danger?: boolean
+}
+
+/** A three-dot button that opens a small list of actions. */
+export function OverflowMenu({ actions, label = 'More actions' }: { actions: MenuAction[]; label?: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <div className="menu" ref={ref}>
+      <button type="button" className="icon-btn" aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="more" strokeWidth={3} />
+      </button>
+      {open && (
+        <ul className="menu-list">
+          {actions.map((a) => (
+            <li key={a.label}>
+              {a.to ? (
+                <Link to={a.to} className={a.danger ? 'danger' : undefined}>
+                  <Icon name={a.icon} size={20} />
+                  {a.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={a.danger ? 'danger' : undefined}
+                  onClick={() => {
+                    setOpen(false)
+                    a.onSelect?.()
+                  }}
+                >
+                  <Icon name={a.icon} size={20} />
+                  {a.label}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

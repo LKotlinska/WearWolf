@@ -8,6 +8,8 @@ const blob = (text: string, type = 'image/webp') => new Blob([text], { type })
 beforeEach(async () => {
   await db.items.clear()
   await db.customTags.clear()
+  await db.outfits.clear()
+  await db.votes.clear()
 })
 
 describe('backup', () => {
@@ -58,5 +60,17 @@ describe('backup', () => {
   it('rejects files that are not backups', async () => {
     await expect(restoreBackup(blob('{"hello":1}', 'application/json'))).rejects.toThrow('not a wardrobe backup')
     await expect(restoreBackup(blob('not json', 'text/plain'))).rejects.toThrow('not a wardrobe backup')
+  })
+
+  it('restores saved outfits and votes', async () => {
+    const outfit = { id: 'o1', createdAt: 1, itemIds: ['a', 'b'], title: 'Red accent on black', reason: 'Red accent on black.', weather: 'Mild', occasion: null, style: 'Goth', wornCount: 2, lastWorn: 5 }
+    await db.outfits.add(outfit)
+    await db.votes.add({ key: 'a+b', vote: -1, createdAt: 1 })
+    const file = await createBackup()
+    await db.outfits.clear()
+    await db.votes.clear()
+    await restoreBackup(file)
+    expect(await db.outfits.get('o1')).toEqual(outfit)
+    expect((await db.votes.get('a+b'))?.vote).toBe(-1)
   })
 })
