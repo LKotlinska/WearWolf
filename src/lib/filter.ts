@@ -1,4 +1,5 @@
 import { displayName, type Item } from './db'
+import { familyOf } from './tags'
 
 export const FILTER_GROUPS = ['Type', 'Colour', 'Style', 'Occasion', 'Warmth', 'Fabric', 'Pattern'] as const
 export type FilterGroup = (typeof FILTER_GROUPS)[number]
@@ -9,7 +10,8 @@ function values(item: Item, group: FilterGroup): string[] {
     case 'Type':
       return item.type ? [item.type] : []
     case 'Colour':
-      return item.colours
+      // A shade also counts as its family: filtering on Blue finds navy too.
+      return [...new Set([...item.colours, ...item.colours.map(familyOf)])]
     case 'Style':
       return item.styles
     case 'Occasion':

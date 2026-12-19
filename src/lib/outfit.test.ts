@@ -133,6 +133,13 @@ describe('scoreOutfit', () => {
     expect(s.title).toBe('Yellow accent on denim')
   })
 
+  it('treats navy, camel and olive as neutrals and compares bright shades by family', () => {
+    expect(scoreOutfit([item('Sweater', 'Burgundy'), item('Trousers', 'Navy'), item('Boots', 'Camel')], ctx).title).toBe('Burgundy accent on navy')
+    expect(scoreOutfit([item('Sweater', 'Cream'), item('Trousers', 'Olive')], ctx).title).toBe('Cream and olive')
+    expect(scoreOutfit([item('Shirt', 'Light blue'), item('Trousers', 'Navy')], ctx).title).toBe('Light blue accent on navy')
+    expect(scoreOutfit([item('Shirt', 'Burgundy'), item('Skirt', 'Red')], ctx).title).toBe('Shades of red')
+  })
+
   it('prefers pieces not worn lately and says so', () => {
     const old = item('Sweater', 'Grey', { lastWorn: NOW - 70 * DAY })
     const recent = item('Sweater', 'Grey', { lastWorn: NOW - DAY })
