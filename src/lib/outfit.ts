@@ -2,6 +2,7 @@
 // Points (out of 100): colour 30, style 25, not worn lately 20, pattern 15, fabric 10.
 
 import { displayName, isTagged, type Item } from './db'
+import { familyOf } from './tags'
 
 export const WEATHERS = ['Hot', 'Warm', 'Mild', 'Cold'] as const
 export type Weather = (typeof WEATHERS)[number]
@@ -94,8 +95,9 @@ export function eligible(items: Item[], s: OutfitSettings): Item[] {
 
 // Colour
 
-const NEUTRALS = new Set(['Black', 'White', 'Grey', 'Beige', 'Brown', 'Gold', 'Silver'])
-/** Colour wheel order, for neighbouring colours. Pink sits between purple and red. */
+// Wardrobe neutrals go with nearly anything, including the soft shades of colours like navy and olive.
+const NEUTRALS = new Set(['Black', 'White', 'Grey', 'Beige', 'Brown', 'Gold', 'Silver', 'Cream', 'Charcoal', 'Camel', 'Taupe', 'Khaki', 'Nude', 'Navy', 'Olive'])
+/** Colour wheel order (by family), for neighbouring colours. Pink sits between purple and red. */
 const WHEEL = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink']
 const OPPOSITES = [
   ['Red', 'Green'],
@@ -106,7 +108,11 @@ const OPPOSITES = [
 
 /** Blue jeans go with everything, so they count as a neutral. */
 function isNeutral(item: Item, colour: string): boolean {
-  return NEUTRALS.has(colour) || (item.type === 'Jeans' && colour === 'Blue')
+  return NEUTRALS.has(colour) || isDenim(item, colour)
+}
+
+function isDenim(item: Item, colour: string) {
+  return item.type === 'Jeans' && familyOf(colour) === 'Blue'
 }
 
 function lower(s: string) {
@@ -115,11 +121,14 @@ function lower(s: string) {
 
 function colourScore(pieces: Item[]): { points: number; phrase: string } {
   const main = pieces.map((p) => ({ item: p, colour: p.colours[0] ?? 'Grey' }))
-  const bright = [...new Set(main.filter((m) => !isNeutral(m.item, m.colour)).map((m) => m.colour))]
+  // Bright colours are compared by family (burgundy is a red); phrases use the piece's own shade.
+  const brightPieces = main.filter((m) => !isNeutral(m.item, m.colour))
+  const bright = [...new Set(brightPieces.map((m) => familyOf(m.colour)))]
+  const shade = (family: string) => brightPieces.find((m) => familyOf(m.colour) === family)!.colour
   // The neutral covering the most: prefer big pieces (not accessories).
   const neutralOrder = main
     .filter((m) => isNeutral(m.item, m.colour) && slotOf(m.item) !== 'accessory')
-    .map((m) => (m.item.type === 'Jeans' && m.colour === 'Blue' ? 'denim' : lower(m.colour)))
+    .map((m) => (isDenim(m.item, m.colour) ? 'denim' : lower(m.colour)))
   const base = neutralOrder[0]
 
   if (bright.includes('Mix')) {
@@ -133,9 +142,9 @@ function colourScore(pieces: Item[]): { points: number; phrase: string } {
     return { points: 24, phrase: 'All neutrals' }
   }
   if (bright.length === 1) {
-    const c = lower(bright[0])
-    const many = main.filter((m) => m.colour === bright[0]).length > 1
-    if (!base) return { points: 30, phrase: many ? `Shades of ${c}` : cap(c) }
+    const c = lower(shade(bright[0]))
+    const many = brightPieces.length > 1
+    if (!base) return { points: 30, phrase: many ? `Shades of ${lower(bright[0])}` : cap(c) }
     return { points: 30, phrase: `${cap(c)} accent on ${base}` }
   }
   if (bright.length === 2) {
@@ -143,11 +152,12 @@ function colourScore(pieces: Item[]): { points: number; phrase: string } {
     const da = WHEEL.indexOf(a)
     const dbi = WHEEL.indexOf(b)
     const dist = Math.min(Math.abs(da - dbi), WHEEL.length - Math.abs(da - dbi))
-    if (dist === 1) return { points: 26, phrase: `${cap(lower(a))} and ${lower(b)} sit side by side` }
+    const [sa, sb] = [lower(shade(a)), lower(shade(b))]
+    if (dist === 1) return { points: 26, phrase: `${cap(sa)} and ${sb} sit side by side` }
     if (OPPOSITES.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) {
-      return { points: 24, phrase: `${cap(lower(a))} and ${lower(b)} contrast` }
+      return { points: 24, phrase: `${cap(sa)} and ${sb} contrast` }
     }
-    return { points: 12, phrase: `${cap(lower(a))} with ${lower(b)}` }
+    return { points: 12, phrase: `${cap(sa)} with ${sb}` }
   }
   return { points: 5, phrase: 'Lots of colour' }
 }
@@ -222,7 +232,8 @@ function patternScore(pieces: Item[]): number {
   if (patterned.length === 1) return 15
   if (patterned.length === 2) {
     const [a, b] = patterned
-    return a.colours.some((c) => b.colours.includes(c)) ? 9 : 3
+    // Two prints work when they share a colour family.
+    return a.colours.some((c) => b.colours.map(familyOf).includes(familyOf(c))) ? 9 : 3
   }
   return 0
 }

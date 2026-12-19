@@ -40,7 +40,10 @@ export const FABRICS = [
 export const PATTERNS = ['Plain', 'Stripes', 'Checks', 'Floral', 'Dots', 'Lace', 'Animal', 'Graphic'] as const
 export const FINISHES = ['Sheer', 'Shimmering'] as const
 
-/** Named colours with a swatch for display (a CSS background: a hex colour or, for Mix, a gradient). */
+/**
+ * Named colours with a swatch for display (a CSS background: a hex colour or, for Mix, a gradient).
+ * The twelve basic colours come first, so they show before the list folds; shades follow.
+ */
 export const COLOURS: Record<string, string> = {
   Black: '#1C1F21',
   White: '#F7F7F5',
@@ -54,6 +57,27 @@ export const COLOURS: Record<string, string> = {
   Green: '#3F6E4E',
   Blue: '#3B5F9E',
   Purple: '#6D4C8E',
+  // Wardrobe neutrals
+  Cream: '#F1E9D2',
+  Camel: '#B8875A',
+  Navy: '#222F4A',
+  Olive: '#6B6A3A',
+  Charcoal: '#45484B',
+  // Light shades
+  'Light blue': '#A9C6E3',
+  Mint: '#B5DCC5',
+  Lilac: '#BFA8D6',
+  'Light pink': '#F2CAD3',
+  // Deep shades
+  Burgundy: '#6A1F2B',
+  Rust: '#A4502A',
+  Teal: '#2E6F73',
+  'Forest green': '#2A4632',
+  Mustard: '#C99A2E',
+  // Skin and nude tones
+  Nude: '#DDB9A0',
+  Taupe: '#8C7B6D',
+  Khaki: '#B3A27A',
   Gold: '#C2A04A',
   Silver: '#BFC4C7',
   // Several colours at once, for prints and patchwork. Never detected from photos.
@@ -70,3 +94,25 @@ export const BUILT_IN: Record<CustomGroup, readonly string[]> = {
   Fabric: FABRICS,
   Type: TYPES,
 }
+
+/** The basic colour each shade belongs to. Basic colours, Gold, Silver and Mix are their own family. */
+export const COLOUR_FAMILY: Record<string, string> = {
+  Cream: 'White',
+  Charcoal: 'Grey',
+  Camel: 'Brown',
+  Taupe: 'Brown',
+  Khaki: 'Beige',
+  Nude: 'Beige',
+  Navy: 'Blue',
+  'Light blue': 'Blue',
+  Teal: 'Blue',
+  Mint: 'Green',
+  Olive: 'Green',
+  'Forest green': 'Green',
+  Burgundy: 'Red',
+  'Light pink': 'Pink',
+  Rust: 'Orange',
+  Mustard: 'Yellow',
+  Lilac: 'Purple',
+}
+export const familyOf = (colour: string) => COLOUR_FAMILY[colour] ?? colour

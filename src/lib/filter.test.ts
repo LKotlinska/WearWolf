@@ -24,6 +24,14 @@ describe('matches', () => {
     expect(matches(dress, f)).toBe(false)
   })
 
+  it('finds shades under their family colour', () => {
+    const navy = item({ type: 'Trousers', colours: ['Navy'] })
+    expect(matches(navy, { Colour: ['Blue'] })).toBe(true)
+    expect(matches(navy, { Colour: ['Navy'] })).toBe(true)
+    expect(matches(item({ colours: ['Blue'] }), { Colour: ['Navy'] })).toBe(false)
+    expect(matches(navy, {}, 'blue')).toBe(true)
+  })
+
   it('treats items with no occasion as everyday', () => {
     expect(matches(sweater, { Occasion: ['Everyday'] })).toBe(true)
     expect(matches(dress, { Occasion: ['Everyday'] })).toBe(false)
