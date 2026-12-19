@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CropDialog } from '../components/CropDialog'
 import { Icon } from '../components/Icon'
-import { ItemImage, ChipGroup, ConfirmDialog, Switch } from '../components/ui'
+import { ItemImage, ChipGroup, ConfirmDialog, KindChips, Switch } from '../components/ui'
 import { db, displayName, missingTags, type Item } from '../lib/db'
 import { isFullCrop, processPhoto, type CropRect } from '../lib/images'
 import { useTagOptions } from '../lib/stores'
-import { COLOUR_NAMES, FINISHES, OCCASIONS, PATTERNS, WARMTH } from '../lib/tags'
+import { COLOUR_NAMES, FINISHES, OCCASIONS, PATTERNS, subtypesOf, WARMTH } from '../lib/tags'
 
 /** Whether the draft differs from the item as loaded. Photos compare by identity: a crop makes new ones. */
 function changed(a: Item, b: Item): boolean {
-  const { photo: pa, thumb: ta, original: oa, ...restA } = a
-  const { photo: pb, thumb: tb, original: ob, ...restB } = b
-  return pa !== pb || ta !== tb || oa !== ob || JSON.stringify(restA) !== JSON.stringify(restB)
+  const { photo: pa, thumb: ta, original: oa, subtype: sa = '', ...restA } = a
+  const { photo: pb, thumb: tb, original: ob, subtype: sb = '', ...restB } = b
+  return pa !== pb || ta !== tb || oa !== ob || sa !== sb || JSON.stringify(restA) !== JSON.stringify(restB)
 }
 
 /** Keyed by id, so moving to the next item starts from a fresh draft. */
@@ -169,7 +169,18 @@ function EditItemForm({ id }: { id: string }) {
           swatches
           onChange={(v) => set('colours', v)}
         />
-        <ChipGroup legend="Type" options={types} selected={draft.type ? [draft.type] : []} single onChange={(v) => set('type', v[0] ?? '')} />
+        <ChipGroup
+          legend="Type"
+          options={types}
+          selected={draft.type ? [draft.type] : []}
+          single
+          onChange={(v) => {
+            const type = v[0] ?? ''
+            // A kind belongs to its type: keep it only if the new type has it too.
+            setDraft((d) => d && { ...d, type, subtype: subtypesOf(type).includes(d.subtype ?? '') ? d.subtype : '' })
+          }}
+        />
+        <KindChips type={draft.type} subtype={draft.subtype} onChange={(v) => set('subtype', v)} />
         <ChipGroup legend="Style" options={styles} selected={draft.styles} onChange={(v) => set('styles', v)} />
         <ChipGroup legend="Warmth" note="when you'd wear it" options={WARMTH} selected={draft.warmth} onChange={(v) => set('warmth', v)} />
 

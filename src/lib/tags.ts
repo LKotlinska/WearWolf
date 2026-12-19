@@ -2,8 +2,44 @@
 
 export const TYPES = [
   'T-shirt', 'Top', 'Blouse', 'Shirt', 'Sweater', 'Hoodie', 'Sweatshirt', 'Cardigan', 'Trousers', 'Jeans', 'Skirt', 'Shorts',
-  'Dress', 'Jumpsuit', 'Jacket', 'Coat', 'Shoes', 'Boots', 'Bag', 'Jewellery', 'Scarf', 'Hat', 'Belt', 'Tights',
+  'Dress', 'Jumpsuit', 'Jacket', 'Coat', 'Shoes', 'Bag', 'Jewellery', 'Scarf', 'Hat', 'Belt', 'Tights',
 ] as const
+
+/** An optional finer kind of a type. The noun names the item, as in "Black heels" or "Navy midi skirt". */
+export interface Subtype {
+  label: string
+  noun: string
+}
+
+const sub = (label: string, noun = label.toLowerCase()): Subtype => ({ label, noun })
+const lengths = (type: string) => ['Mini', 'Midi', 'Maxi'].map((l) => sub(l, `${l.toLowerCase()} ${type}`))
+
+export const SUBTYPES: Record<string, Subtype[]> = {
+  Shoes: [sub('Trainers'), sub('Heels'), sub('Flats'), sub('Loafers'), sub('Sandals'), sub('Boots'), sub('Ankle boots')],
+  Jacket: [sub('Blazer'), sub('Denim jacket'), sub('Leather jacket'), sub('Bomber', 'bomber jacket'), sub('Rain jacket')],
+  Coat: [sub('Wool coat'), sub('Trench', 'trench coat'), sub('Puffer', 'puffer coat')],
+  Sweater: [sub('Crew neck', 'crew-neck sweater'), sub('V-neck', 'V-neck sweater'), sub('Turtleneck')],
+  Top: [sub('Tank top'), sub('Crop top'), sub('Bodysuit')],
+  Skirt: lengths('skirt'),
+  Dress: lengths('dress'),
+  Trousers: [sub('Tailored', 'tailored trousers'), sub('Wide-leg', 'wide-leg trousers'), sub('Cargo', 'cargo trousers'), sub('Leggings')],
+}
+
+/** The kinds a type can have; none for custom types. */
+export function subtypesOf(type: string): string[] {
+  return (SUBTYPES[type] ?? []).map((s) => s.label)
+}
+
+/** The kind's noun, or undefined when it has none or the kind doesn't belong to the type. */
+export function subtypeNoun(type: string, subtype: string | undefined): string | undefined {
+  return subtype ? SUBTYPES[type]?.find((s) => s.label === subtype)?.noun : undefined
+}
+
+/** Boots used to be a type of their own; they are now a kind of shoes. */
+export function migrateType<T extends { type: string; subtype?: string }>(item: T): T {
+  if (item.type === 'Boots') return { ...item, type: 'Shoes', subtype: item.subtype || 'Boots' }
+  return item
+}
 
 export const STYLES = [
   'Artsy', 'Ballerina', 'Basic', 'Beach', 'Biker', 'Boho', 'Business casual', 'Casual', 'Comfy', 'Cottagecore',

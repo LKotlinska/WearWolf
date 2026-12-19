@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { COLOURS } from '../lib/tags'
+import { COLOURS, subtypesOf } from '../lib/tags'
 import { Icon } from './Icon'
 
 // Item photos never change after they are added, so their object URLs are cached by
@@ -199,6 +199,25 @@ export function ChipGroup({ legend, note, options, selected, single, ordered, ma
         )}
       </div>
     </fieldset>
+  )
+}
+
+/** The optional kind of a type, such as Heels for Shoes, in a box under Type. Nothing for types without kinds. */
+export function KindChips({ type, subtype, onChange }: { type: string; subtype: string | undefined; onChange: (subtype: string) => void }) {
+  const kinds = subtypesOf(type)
+  if (!kinds.length) return null
+  return (
+    <div className="kind-box">
+      <ChipGroup
+        legend={`Kind of ${type.toLowerCase()}`}
+        note="optional"
+        options={kinds}
+        selected={subtype && kinds.includes(subtype) ? [subtype] : []}
+        single
+        collapseAfter={0}
+        onChange={(v) => onChange(v[0] ?? '')}
+      />
+    </div>
   )
 }
 

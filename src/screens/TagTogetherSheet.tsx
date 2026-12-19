@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { ChipGroup, Sheet } from '../components/ui'
+import { ChipGroup, KindChips, Sheet } from '../components/ui'
 import { db } from '../lib/db'
 import { applyTags } from '../lib/tagging'
 import { useTagOptions } from '../lib/stores'
@@ -22,6 +22,7 @@ export function TagTogetherSheet({
   const types = useTagOptions('Type')
   const styles = useTagOptions('Style')
   const [type, setType] = useState<string[]>([])
+  const [kind, setKind] = useState('')
   const [style, setStyle] = useState<string[]>([])
   const [warmth, setWarmth] = useState<string[]>([])
   const [occasions, setOccasions] = useState<string[]>([])
@@ -36,6 +37,7 @@ export function TagTogetherSheet({
 
   const reset = () => {
     setType([])
+    setKind('')
     setStyle([])
     setWarmth([])
     setOccasions([])
@@ -67,7 +69,7 @@ export function TagTogetherSheet({
             className="btn primary"
             disabled={nothing}
             onClick={async () => {
-              await applyTags(ids, { colours: colours ?? undefined, type, styles: style, warmth, occasions })
+              await applyTags(ids, { colours: colours ?? undefined, type, subtype: kind, styles: style, warmth, occasions })
               reset()
               onApplied(n)
             }}
@@ -88,7 +90,11 @@ export function TagTogetherSheet({
         swatches
         onChange={setColours}
       />
-      <ChipGroup legend="Type" note="pick one" options={types} selected={type} single onChange={setType} />
+      <ChipGroup legend="Type" note="pick one" options={types} selected={type} single onChange={(v) => {
+        setType(v)
+        setKind('')
+      }} />
+      {type[0] && <KindChips type={type[0]} subtype={kind} onChange={setKind} />}
       <ChipGroup legend="Style" options={styles} selected={style} onChange={setStyle} />
       <ChipGroup legend="Warmth" note="when you'd wear it" options={WARMTH} selected={warmth} onChange={setWarmth} />
       <ChipGroup legend="Occasion" note="optional, everyday if empty" options={OCCASIONS} selected={occasions} onChange={setOccasions} />

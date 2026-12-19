@@ -1,9 +1,10 @@
 import { addMissingStyleTags, db, type CustomTag, type Item, type SavedOutfit, type Vote } from './db'
-import { migrateStyles } from './tags'
+import { migrateStyles, migrateType } from './tags'
 
 const FORMAT = 'fash-wardrobe-backup'
-// v2 adds saved outfits and votes; v3 adds the uncropped original of cropped photos. Older files still restore.
-const VERSION = 3
+// v2 adds saved outfits and votes; v3 the uncropped original of cropped photos; v4 kinds (subtype),
+// with Boots moved to Shoes → Boots. Older files still restore.
+const VERSION = 4
 
 interface EncodedBlob {
   type: string
@@ -98,7 +99,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
     throw new Error('This backup was made by a newer version of the app. Update the app first.')
   }
 
-  const items: Item[] = parsed.items.map((s) => ({
+  const items: Item[] = parsed.items.map(migrateType).map((s) => ({
     ...s,
     styles: migrateStyles(s.styles ?? []),
     photo: base64ToBlob(s.photo),
