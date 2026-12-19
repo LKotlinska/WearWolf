@@ -75,3 +75,44 @@ describe('detectColours', () => {
     expect(detectColours(data, 30, 30)).toEqual(['White'])
   })
 })
+
+// A knitted garment on a light background: each pixel varies a little, like real fabric.
+function knit(base: [number, number, number], opts: { shift?: number; channel?: number; folds?: number } = {}) {
+  const { shift = 10, channel = 0, folds = 0 } = opts
+  let seed = 7
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1
+  const hex = (c: number[]) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')
+  return image(48, 48, (x, y) => {
+    if (x < 8 || x > 40 || y < 6 || y > 42) return '#F4F3EF'
+    const dark = folds && (x < 8 + folds || x > 40 - folds) ? 0.55 : 1
+    const s = rand() * shift
+    return hex(base.map((v) => (v + s + rand() * channel) * dark))
+  })
+}
+
+describe('detectColours on muted fabrics', () => {
+  it('names a dark olive knit green, not black or grey', () => {
+    expect(detectColours(knit([60, 63, 48], { shift: 12, folds: 6 }), 48, 48)).toEqual(['Green'])
+  })
+
+  it('names a dark navy knit blue', () => {
+    expect(detectColours(knit([28, 31, 44], { shift: 8 }), 48, 48)).toEqual(['Blue'])
+  })
+
+  it('names a dark brown knit brown', () => {
+    expect(detectColours(knit([58, 46, 38], { shift: 8 }), 48, 48)).toEqual(['Brown'])
+  })
+
+  it('keeps a black knit with colour noise black', () => {
+    expect(detectColours(knit([30, 30, 30], { shift: 6, channel: 8 }), 48, 48)).toEqual(['Black'])
+  })
+
+  it('keeps a charcoal knit grey', () => {
+    expect(detectColours(knit([72, 72, 74], { shift: 10, channel: 5 }), 48, 48)).toEqual(['Grey'])
+  })
+
+  it('keeps grey and black grey and black under warm light', () => {
+    expect(detectColours(knit([78, 74, 68], { shift: 10, channel: 3 }), 48, 48)).toEqual(['Grey'])
+    expect(detectColours(knit([34, 31, 28], { shift: 6, channel: 3 }), 48, 48)).toEqual(['Black'])
+  })
+})

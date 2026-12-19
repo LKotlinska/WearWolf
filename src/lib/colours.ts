@@ -43,7 +43,10 @@ export function hexToRgb(hex: string): [number, number, number] {
  */
 export function nameColour(r: number, g: number, b: number): string {
   const { L, C, h } = rgbToLch(r, g, b)
+  return nameLch(L, C, h)
+}
 
+function nameLch(L: number, C: number, h: number): string {
   if (L > 90 && C < 28) return 'White'
   if (C < 9 || (L < 18 && C < 16)) {
     if (L < 24) return 'Black'
@@ -114,21 +117,55 @@ export function detectColours(data: Uint8ClampedArray, width: number, height: nu
   }
 
   const tally = (skipBackground: boolean) => {
-    const counts = new Map<string, number>()
-    let total = 0
     const cx = (width - 1) / 2
     const cy = (height - 1) / 2
     const maxD = Math.hypot(cx, cy) || 1
+    const pixels: { lch: Lch; name: string; w: number }[] = []
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const [r, g, b, a] = px(x, y)
         if (a < 128) continue
-        if (skipBackground && bg && deltaE(rgbToLch(r, g, b), bg) < 14) continue
-        const w = 1.5 - Math.hypot(x - cx, y - cy) / maxD
-        const name = nameColour(r, g, b)
-        counts.set(name, (counts.get(name) ?? 0) + w)
-        total += w
+        const lch = rgbToLch(r, g, b)
+        if (skipBackground && bg && deltaE(lch, bg) < 14) continue
+        pixels.push({ lch, name: nameLch(lch.L, lch.C, lch.h), w: 1.5 - Math.hypot(x - cx, y - cy) / maxD })
       }
+    }
+
+    // Muted colours (olive, navy, dark brown) sit just under the grey cut-off, so
+    // their pixels split into Black, Grey and the real colour. If the "neutral"
+    // pixels all lean the same way, they are a muted colour: name them by that tint.
+    let sw = 0
+    let sa = 0
+    let sb = 0
+    let sc = 0
+    let sl = 0
+    for (const p of pixels) {
+      if (p.name !== 'Black' && p.name !== 'Grey') continue
+      const rad = (p.lch.h * Math.PI) / 180
+      sw += p.w
+      sa += p.w * p.lch.C * Math.cos(rad)
+      sb += p.w * p.lch.C * Math.sin(rad)
+      sc += p.w * p.lch.C
+      sl += p.w * p.lch.L
+    }
+    if (sw > 0) {
+      const tintC = Math.hypot(sa, sb) / sw
+      const steady = tintC / (sc / sw) // 1 when every pixel has the same hue
+      if (tintC >= 4.5 && steady >= 0.75 && sl / sw < 50) {
+        let tintH = (Math.atan2(sb, sa) * 180) / Math.PI
+        if (tintH < 0) tintH += 360
+        for (const p of pixels) {
+          // Deep folds and shadows follow the tint too, unless they are truly black.
+          if ((p.name === 'Black' || p.name === 'Grey') && p.lch.C >= 2 && p.lch.L >= 5) p.name = nameLch(Math.max(p.lch.L, 18), 16, tintH)
+        }
+      }
+    }
+
+    const counts = new Map<string, number>()
+    let total = 0
+    for (const p of pixels) {
+      counts.set(p.name, (counts.get(p.name) ?? 0) + p.w)
+      total += p.w
     }
     return { counts, total }
   }
