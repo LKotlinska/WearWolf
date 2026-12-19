@@ -14,6 +14,8 @@ Everything is stored on the phone; nothing is uploaded.
 - Create outfit: pick the weather, rain, occasion, a style and "Comfy only", or start from one piece.
 - Outfit result: tap a piece to swap or lock it, add a layer or accessory, shuffle, save to Favourites, mark every
   piece as worn, and give a thumbs up or down (down means that combination is never suggested again).
+- Forgotten items: clothes not worn in 2 months, oldest first, each with "Build around this". A banner on the
+  wardrobe screen shows how many there are.
 - Favourites: saved outfits, filtered by weather or style, each with times worn and last worn.
 - Settings: back up the whole wardrobe to one file and restore it, add your own styles, fabrics and types, and choose
   light, dark or follow-phone.
