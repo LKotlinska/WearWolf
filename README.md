@@ -13,6 +13,8 @@ location (about 10 km), and only if you turn on local weather.
 - Browse the wardrobe, search, and filter by type, colour, style, occasion, warmth, fabric and pattern. 32 colours:
   12 basic ones plus shades such as navy, cream, olive and burgundy, which also match their basic colour in filters.
 - Item detail with "Wore it today", "Mark in laundry" and "Build around this"; edit and delete items.
+- Crop a photo in Edit item to frame just the garment. The original is kept, so it can be re-cropped or reset, and
+  colours are detected again from the cropped part unless you picked them by hand.
 - Create outfit: pick the weather, rain, occasion, a style and "Comfy only", or start from one piece. Everything is
   optional; with no weather picked, warmth is ignored. "Use today's weather here" fills in weather and rain from
   the local forecast ([Open-Meteo](https://open-meteo.com), free, no account).

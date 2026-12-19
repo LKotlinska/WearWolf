@@ -46,6 +46,19 @@ describe('backup', () => {
     expect(await db.items.count()).toBe(2)
   })
 
+  it('keeps the uncropped original and the crop of a cropped photo', async () => {
+    const crop = { x: 0.1, y: 0.05, w: 0.8, h: 0.9 }
+    const item = { ...newItem(blob('cropped'), blob('t'), []), original: blob('original', 'image/jpeg'), crop }
+    await db.items.add(item)
+    const file = await createBackup()
+    await db.items.clear()
+    await restoreBackup(file)
+    const restored = await db.items.get(item.id)
+    expect(await restored!.original!.text()).toBe('original')
+    expect(restored!.original!.type).toBe('image/jpeg')
+    expect(restored!.crop).toEqual(crop)
+  })
+
   it('handles photos larger than one encoding chunk', async () => {
     const bytes = new Uint8Array(100_000).map((_, i) => i % 256)
     const item = newItem(new Blob([bytes], { type: 'image/jpeg' }), blob('t'), [])

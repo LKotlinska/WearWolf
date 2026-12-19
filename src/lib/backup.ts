@@ -2,15 +2,15 @@ import { addMissingStyleTags, db, type CustomTag, type Item, type SavedOutfit, t
 import { migrateStyles } from './tags'
 
 const FORMAT = 'fash-wardrobe-backup'
-// v2 adds saved outfits and votes. v1 files still restore.
-const VERSION = 2
+// v2 adds saved outfits and votes; v3 adds the uncropped original of cropped photos. Older files still restore.
+const VERSION = 3
 
 interface EncodedBlob {
   type: string
   data: string
 }
 
-type SerializedItem = Omit<Item, 'photo' | 'thumb'> & { photo: EncodedBlob; thumb: EncodedBlob }
+type SerializedItem = Omit<Item, 'photo' | 'thumb' | 'original'> & { photo: EncodedBlob; thumb: EncodedBlob; original?: EncodedBlob }
 
 interface BackupFile {
   format: typeof FORMAT
@@ -65,6 +65,7 @@ export async function createBackup(): Promise<Blob> {
       ...item,
       photo: await blobToBase64(item.photo),
       thumb: await blobToBase64(item.thumb),
+      original: item.original ? await blobToBase64(item.original) : undefined,
     }
     parts.push((first ? '' : ',') + JSON.stringify(serialized))
     first = false
@@ -102,6 +103,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
     styles: migrateStyles(s.styles ?? []),
     photo: base64ToBlob(s.photo),
     thumb: base64ToBlob(s.thumb),
+    original: s.original ? base64ToBlob(s.original) : undefined,
   }))
   const existing = new Set(await db.items.toCollection().primaryKeys())
   const updated = items.filter((i) => existing.has(i.id)).length

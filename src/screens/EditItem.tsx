@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { CropDialog } from '../components/CropDialog'
 import { Icon } from '../components/Icon'
 import { ItemImage, ChipGroup, ConfirmDialog, Switch } from '../components/ui'
 import { db, displayName, missingTags, type Item } from '../lib/db'
+import { isFullCrop, processPhoto, type CropRect } from '../lib/images'
 import { useTagOptions } from '../lib/stores'
 import { COLOUR_NAMES, FINISHES, OCCASIONS, PATTERNS, WARMTH } from '../lib/tags'
 
@@ -22,6 +24,9 @@ function EditItemForm({ id }: { id: string }) {
   const [draft, setDraft] = useState<Item | null>(null)
   const [missing, setMissing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // A blob URL of the uncropped photo while the crop view is open.
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
+  const [cropping, setCropping] = useState(false)
   const types = useTagOptions('Type')
   const styles = useTagOptions('Style')
   const fabrics = useTagOptions('Fabric')
@@ -56,6 +61,38 @@ function EditItemForm({ id }: { id: string }) {
   const save = async () => {
     await db.items.put({ ...draft, updatedAt: Date.now() })
   }
+  const openCrop = () => setCropSrc(URL.createObjectURL(draft.original ?? draft.photo))
+  const closeCrop = () => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc)
+    setCropSrc(null)
+  }
+  // Crop from the original, so cropping again never loses more of the photo.
+  const applyCrop = async (rect: CropRect) => {
+    closeCrop()
+    const source = draft.original ?? draft.photo
+    const full = isFullCrop(rect)
+    if (full && !draft.original) return
+    setCropping(true)
+    try {
+      const p = await processPhoto(source, full ? undefined : rect)
+      const sameColours = (a: string[], b: string[]) => a.length === b.length && a.every((c, i) => c === b[i])
+      const coloursUntouched = sameColours(draft.colours, draft.detectedColours.slice(0, 3))
+      setDraft((d) =>
+        d && {
+          ...d,
+          photo: p.photo,
+          thumb: p.thumb,
+          original: full ? undefined : source,
+          crop: full ? undefined : rect,
+          detectedColours: p.colours,
+          // Colours picked by hand stay; detected ones follow the new crop.
+          colours: coloursUntouched ? p.colours.slice(0, 3) : d.colours,
+        },
+      )
+    } finally {
+      setCropping(false)
+    }
+  }
   const queueSuffix = queue.length ? `?queue=${queue.join(',')}` : ''
 
   return (
@@ -76,6 +113,10 @@ function EditItemForm({ id }: { id: string }) {
         <div className="row edit-head">
           <div className="hero-photo">
             <ItemImage id={draft.id} kind="photo" blob={draft.photo} alt="" />
+            <button type="button" className="btn small crop-btn" disabled={cropping} onClick={openCrop}>
+              <Icon name="crop" size={18} />
+              {cropping ? 'Cropping…' : 'Crop'}
+            </button>
           </div>
           <label className="field-label" style={{ flex: 1, minWidth: 0 }}>
             Name
@@ -187,6 +228,7 @@ function EditItemForm({ id }: { id: string }) {
           else navigate('/', { replace: true })
         }}
       />
+      {cropSrc && <CropDialog src={cropSrc} initial={draft.crop} onCancel={closeCrop} onDone={applyCrop} />}
     </>
   )
 }
