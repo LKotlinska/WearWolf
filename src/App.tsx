@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { useApplyTheme } from './lib/stores'
 import { AddItems } from './screens/AddItems'
 import { CreateOutfit } from './screens/CreateOutfit'
@@ -12,25 +12,24 @@ import { Settings } from './screens/Settings'
 import { ToTag } from './screens/ToTag'
 import { Wardrobe } from './screens/Wardrobe'
 
+// Hash routing works on any static host without server rewrites. A data router,
+// so screens can block leaving with unsaved changes.
+const router = createHashRouter([
+  { path: '/', element: <Wardrobe /> },
+  { path: '/add', element: <AddItems /> },
+  { path: '/to-tag', element: <ToTag /> },
+  { path: '/item/:id', element: <ItemDetail /> },
+  { path: '/item/:id/edit', element: <EditItem /> },
+  { path: '/settings', element: <Settings /> },
+  { path: '/create', element: <CreateOutfit /> },
+  { path: '/outfit', element: <OutfitResult /> },
+  { path: '/outfit/:id', element: <SavedOutfitScreen /> },
+  { path: '/favourites', element: <Favourites /> },
+  { path: '/forgotten', element: <Forgotten /> },
+  { path: '*', element: <Navigate to="/" replace /> },
+])
+
 export default function App() {
   useApplyTheme()
-  return (
-    // Hash routing works on any static host without server rewrites.
-    <HashRouter>
-      <Routes>
-        <Route path="/" element={<Wardrobe />} />
-        <Route path="/add" element={<AddItems />} />
-        <Route path="/to-tag" element={<ToTag />} />
-        <Route path="/item/:id" element={<ItemDetail />} />
-        <Route path="/item/:id/edit" element={<EditItem />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/create" element={<CreateOutfit />} />
-        <Route path="/outfit" element={<OutfitResult />} />
-        <Route path="/outfit/:id" element={<SavedOutfitScreen />} />
-        <Route path="/favourites" element={<Favourites />} />
-        <Route path="/forgotten" element={<Forgotten />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </HashRouter>
-  )
+  return <RouterProvider router={router} />
 }

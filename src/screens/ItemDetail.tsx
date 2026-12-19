@@ -91,7 +91,7 @@ export function ItemDetail() {
           </div>
         )}
 
-        <div className="row">
+        <div className="row worn-actions">
           <button
             type="button"
             className="chip"

@@ -59,14 +59,11 @@ export function CreateOutfit() {
         <div className="top-bar">
           <div className="title-block">
             <h1>Create outfit</h1>
-            <p className="subtitle">Pick what today needs. Everything is optional.</p>
           </div>
         </div>
 
         <fieldset className="chip-group">
-          <legend>
-            Weather <span className="legend-note">· any if none picked</span>
-          </legend>
+          <legend>Weather</legend>
           <div className="weather-row">
             {WEATHERS.map((w) => (
               <button key={w} type="button" className="chip weather" aria-pressed={settings.weather === w} onClick={() => set({ weather: settings.weather === w ? null : w })}>
@@ -81,7 +78,6 @@ export function CreateOutfit() {
 
         <ChipGroup
           legend="Occasion"
-          note="any if none picked"
           options={OCCASIONS}
           selected={settings.occasion ? [settings.occasion] : []}
           single
@@ -90,7 +86,6 @@ export function CreateOutfit() {
 
         <ChipGroup
           legend="Style"
-          note="one statement piece in it"
           options={styles}
           selected={settings.style ? [settings.style] : []}
           single

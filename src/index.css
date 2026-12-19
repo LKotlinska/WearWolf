@@ -170,6 +170,11 @@ a {
   gap: 8px;
 }
 
+/* "Wore it today" and "Mark in laundry" on the item view */
+.row.worn-actions {
+  justify-content: center;
+}
+
 .spacer {
   flex: 1;
 }
@@ -1062,12 +1067,12 @@ details.more[open] > summary svg {
 /* Create outfit */
 
 .create-screen {
-  padding-bottom: calc(var(--nav-h) + 112px);
+  padding-bottom: calc(var(--nav-h) + 120px);
 }
 
 .action-bar.above-nav {
   bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  padding-bottom: 12px;
+  padding-bottom: 20px;
   border-top: 0;
   background: transparent;
   pointer-events: none;
@@ -1498,7 +1503,7 @@ dialog.sheet .search {
 
 /* Local weather on Create outfit */
 .local-weather-btn {
-  align-self: flex-start;
+  align-self: center;
   margin-top: 4px;
 }
 
