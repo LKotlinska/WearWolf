@@ -12,7 +12,7 @@ beforeEach(async () => {
 
 describe('backup', () => {
   it('restores items, photos and custom tags exactly', async () => {
-    const item = { ...newItem(blob('photo-bytes'), blob('thumb-bytes'), ['Red']), type: 'Sweater', styles: ['Gothic'] }
+    const item = { ...newItem(blob('photo-bytes'), blob('thumb-bytes'), ['Red']), type: 'Sweater', styles: ['Gothic', 'Risqué'] }
     await db.items.add(item)
     await db.customTags.add({ group: 'Style', label: 'Witchy' })
 
@@ -25,11 +25,11 @@ describe('backup', () => {
 
     const restored = await db.items.get(item.id)
     expect(restored?.type).toBe('Sweater')
-    expect(restored?.styles).toEqual(['Gothic'])
+    expect(restored?.styles).toEqual(['Goth', 'Risqué'])
     expect(await restored!.photo.text()).toBe('photo-bytes')
     expect(restored!.photo.type).toBe('image/webp')
     expect(await restored!.thumb.text()).toBe('thumb-bytes')
-    expect(await db.customTags.toArray()).toMatchObject([{ group: 'Style', label: 'Witchy' }])
+    expect((await db.customTags.toArray()).map((t) => t.label).sort()).toEqual(['Risqué', 'Witchy'])
   })
 
   it('keeps items that are not in the backup and counts updates', async () => {

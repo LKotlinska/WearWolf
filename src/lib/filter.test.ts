@@ -4,8 +4,8 @@ import { matches, toggleFilter } from './filter'
 
 const item = (over: Partial<Item>): Item => ({ ...newItem(new Blob(), new Blob(), []), ...over })
 
-const sweater = item({ type: 'Sweater', colours: ['Red'], styles: ['Casual', 'Dark academia'], warmth: ['Cold'] })
-const dress = item({ type: 'Dress', colours: ['Black'], styles: ['Gothic'], warmth: ['Mild', 'Warm'], occasions: ['Evening'] })
+const sweater = item({ type: 'Sweater', colours: ['Red'], styles: ['Casual', 'Dark Academia'], warmth: ['Cold'] })
+const dress = item({ type: 'Dress', colours: ['Black'], styles: ['Goth'], warmth: ['Mild', 'Warm'], occasions: ['Evening'] })
 
 describe('matches', () => {
   it('shows everything with no filters', () => {

@@ -1,4 +1,5 @@
-import { db, type CustomTag, type Item } from './db'
+import { addMissingStyleTags, db, type CustomTag, type Item } from './db'
+import { migrateStyles } from './tags'
 
 const FORMAT = 'fash-wardrobe-backup'
 const VERSION = 1
@@ -88,6 +89,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
 
   const items: Item[] = parsed.items.map((s) => ({
     ...s,
+    styles: migrateStyles(s.styles ?? []),
     photo: base64ToBlob(s.photo),
     thumb: base64ToBlob(s.thumb),
   }))
@@ -100,6 +102,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
       const exists = await db.customTags.where({ group: tag.group, label: tag.label }).count()
       if (!exists) await db.customTags.add({ group: tag.group, label: tag.label })
     }
+    await addMissingStyleTags(db.customTags, new Set(items.flatMap((i) => i.styles)))
   })
   return { added: items.length - updated, updated }
 }
