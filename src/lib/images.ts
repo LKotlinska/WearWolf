@@ -30,9 +30,50 @@ export interface ProcessedPhoto {
   colours: string[]
 }
 
-/** Resize a photo, make a thumbnail and detect its colours, all on the phone. */
-export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+/** Part of a photo, as fractions of its width and height. */
+export interface CropRect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export const FULL_CROP: CropRect = { x: 0, y: 0, w: 1, h: 1 }
+
+export function isFullCrop(r: CropRect | undefined): boolean {
+  return !r || (r.x <= 0.001 && r.y <= 0.001 && r.w >= 0.999 && r.h >= 0.999)
+}
+
+export type CropHandle = 'move' | 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
+const MIN = 0.1
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/** Move a handle by dx, dy (fractions of the photo), keeping the box inside the photo and at least MIN in size. */
+export function dragCrop(r: CropRect, handle: CropHandle, dx: number, dy: number): CropRect {
+  if (handle === 'move') return { ...r, x: clamp(r.x + dx, 0, 1 - r.w), y: clamp(r.y + dy, 0, 1 - r.h) }
+  let { x, y } = r
+  let right = r.x + r.w
+  let bottom = r.y + r.h
+  if (handle.includes('w')) x = clamp(x + dx, 0, right - MIN)
+  if (handle.includes('e')) right = clamp(right + dx, x + MIN, 1)
+  if (handle.includes('n')) y = clamp(y + dy, 0, bottom - MIN)
+  if (handle.includes('s')) bottom = clamp(bottom + dy, y + MIN, 1)
+  return { x, y, w: right - x, h: bottom - y }
+}
+
+/** Resize a photo, make a thumbnail and detect its colours, all on the phone. Optionally crop it first. */
+export async function processPhoto(file: Blob, crop?: CropRect): Promise<ProcessedPhoto> {
+  const full = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  let bitmap = full
+  if (crop && !isFullCrop(crop)) {
+    const sx = Math.round(crop.x * full.width)
+    const sy = Math.round(crop.y * full.height)
+    const sw = Math.max(1, Math.round(crop.w * full.width))
+    const sh = Math.max(1, Math.round(crop.h * full.height))
+    bitmap = await createImageBitmap(full, sx, sy, sw, sh)
+    full.close()
+  }
   try {
     const { width, height } = bitmap
     const photo = await encode(draw(bitmap, width, height, PHOTO_MAX), 0.85)

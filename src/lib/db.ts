@@ -9,6 +9,10 @@ export interface Item {
   photo: Blob
   /** Square-ish thumbnail for grids, about 360 px. */
   thumb: Blob
+  /** The uncropped photo, kept once the photo is cropped so it can be cropped again. */
+  original?: Blob
+  /** The crop, as fractions of the original. */
+  crop?: { x: number; y: number; w: number; h: number }
   name: string
   type: string
   /** Main colour first, then up to two accents. */

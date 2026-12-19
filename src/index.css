@@ -1526,3 +1526,172 @@ dialog.sheet .search {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Crop photo */
+.crop-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #111314;
+  color: #f1f2f2;
+}
+
+.crop-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.crop-dialog::backdrop {
+  background: #111314;
+}
+
+.crop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.crop-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+
+.crop-head .icon-btn {
+  color: inherit;
+}
+
+.crop-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.crop-frame {
+  position: relative;
+  line-height: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.crop-frame img {
+  display: block;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 230px);
+  pointer-events: none;
+}
+
+.crop-box {
+  position: absolute;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  cursor: move;
+  touch-action: none;
+  /* Thirds, to help centre the item */
+  background-image:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.67% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.67% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.67% + 0.5px), transparent calc(66.67% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.67% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.67% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.67% + 0.5px), transparent calc(66.67% + 0.5px));
+}
+
+.crop-box:focus-visible {
+  outline: 3px solid #7fb5a3;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.crop-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.crop-handle.n::after,
+.crop-handle.s::after {
+  width: 28px;
+  height: 6px;
+}
+
+.crop-handle.e::after,
+.crop-handle.w::after {
+  width: 6px;
+  height: 28px;
+}
+
+.crop-handle:focus-visible::after {
+  outline: 3px solid #7fb5a3;
+  outline-offset: 2px;
+}
+
+.crop-handle.nw { left: 0; top: 0; cursor: nwse-resize; }
+.crop-handle.n { left: 50%; top: 0; cursor: ns-resize; }
+.crop-handle.ne { left: 100%; top: 0; cursor: nesw-resize; }
+.crop-handle.e { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-handle.se { left: 100%; top: 100%; cursor: nwse-resize; }
+.crop-handle.s { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-handle.sw { left: 0; top: 100%; cursor: nesw-resize; }
+.crop-handle.w { left: 0; top: 50%; cursor: ew-resize; }
+
+.crop-hint {
+  padding: 0 24px;
+  text-align: center;
+  color: #b9bfc1;
+}
+
+.crop-foot {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.crop-foot .btn {
+  flex: 1;
+}
+
+.crop-dialog .btn.primary {
+  background: #f1f2f2;
+  color: #111314;
+}
+
+/* Crop button on the Edit item photo */
+.hero-photo {
+  position: relative;
+}
+
+.hero-photo .crop-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.crop-dialog .btn:not(.primary) {
+  background: transparent;
+  color: #f1f2f2;
+  border-color: rgba(255, 255, 255, 0.35);
+}

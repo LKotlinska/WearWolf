@@ -28,7 +28,8 @@ function cachedUrl(key: string, blob: Blob): string {
 
 export function ItemImage({ id, kind, blob, alt = '' }: { id: string; kind: 'thumb' | 'photo'; blob: Blob | undefined; alt?: string }) {
   if (!blob) return null
-  return <img src={cachedUrl(`${id}:${kind}`, blob)} alt={alt} decoding="async" />
+  // The size tells a re-cropped photo apart from the old one.
+  return <img src={cachedUrl(`${id}:${kind}:${blob.size}`, blob)} alt={alt} decoding="async" />
 }
 
 export function BottomNav() {
