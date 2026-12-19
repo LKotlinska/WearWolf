@@ -80,7 +80,7 @@ export function ToTag() {
         <div className="action-bar">
           <div className="action-bar-inner">
             <button type="button" className="btn primary block" disabled={!sel.length} onClick={() => setSheetOpen(true)}>
-              {sel.length ? `Tag ${sel.length} together` : 'Select items to tag together'}
+              {sel.length === 1 ? "Tag 1 item" : sel.length ? `Tag ${sel.length} together` : 'Select items to tag together'}
             </button>
           </div>
         </div>

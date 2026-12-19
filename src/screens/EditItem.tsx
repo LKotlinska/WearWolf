@@ -60,7 +60,7 @@ function EditItemForm({ id }: { id: string }) {
 
   return (
     <>
-      <main className="screen no-nav">
+      <main className="screen no-nav form-screen">
         <div className="top-bar">
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Icon name="back" />
@@ -73,9 +73,9 @@ function EditItemForm({ id }: { id: string }) {
           )}
         </div>
 
-        <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
-          <div className="edit-photo">
-            <ItemImage id={draft.id} kind="thumb" blob={draft.thumb} />
+        <div className="row edit-head">
+          <div className="hero-photo">
+            <ItemImage id={draft.id} kind="photo" blob={draft.photo} alt="" />
           </div>
           <label className="field-label" style={{ flex: 1, minWidth: 0 }}>
             Name
@@ -93,11 +93,6 @@ function EditItemForm({ id }: { id: string }) {
 
         <ChipGroup
           legend="Colours"
-          note={
-            draft.detectedColours.length
-              ? `detected ${draft.detectedColours.join(', ')} · main first, up to 3`
-              : 'main first, up to 3'
-          }
           options={COLOUR_NAMES}
           selected={draft.colours}
           ordered
@@ -112,7 +107,7 @@ function EditItemForm({ id }: { id: string }) {
         <details className="more card">
           <summary>
             More details
-            <span className="note">Occasion, fabric, pattern, finish…</span>
+            <span className="spacer" />
             <Icon name="chevronDown" size={20} />
           </summary>
           <div className="details-body">
@@ -138,10 +133,6 @@ function EditItemForm({ id }: { id: string }) {
           </div>
         </details>
 
-        <button type="button" className="btn danger-text" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirmDelete(true)}>
-          <Icon name="trash" size={20} />
-          Delete item
-        </button>
       </main>
 
       <div className="action-bar">
@@ -152,6 +143,9 @@ function EditItemForm({ id }: { id: string }) {
             </p>
           )}
           <div className="row">
+            <button type="button" className="btn square danger" aria-label="Delete item" onClick={() => setConfirmDelete(true)}>
+              <Icon name="trash" size={20} />
+            </button>
             <button
               type="button"
               className={nextId ? 'btn' : 'btn primary'}

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ItemImage, useToast } from '../components/ui'
-import { db } from '../lib/db'
+import { db, isTagged } from '../lib/db'
 import { addFiles, clearImport, setImportSelection, useImport } from '../lib/stores'
 import { TagTogetherSheet } from './TagTogetherSheet'
 
@@ -16,15 +16,23 @@ export function AddItems() {
   const [toast, showToast] = useToast()
 
   const doneIds = entries.flatMap((e) => (e.status === 'done' && e.itemId ? [e.itemId] : []))
-  const thumbs = useLiveQuery(async () => {
+  const loaded = useLiveQuery(async () => {
     const items = await db.items.bulkGet(doneIds)
-    return new Map(items.flatMap((i) => (i ? [[i.id, i.thumb] as const] : [])))
+    return {
+      thumbs: new Map(items.flatMap((i) => (i ? [[i.id, i.thumb] as const] : []))),
+      tagged: new Set(items.flatMap((i) => (i && isTagged(i) ? [i.id] : []))),
+    }
   }, [doneIds.join()])
+  const thumbs = loaded?.thumbs
+  const tagged = loaded?.tagged ?? new Set<string>()
 
   const finished = entries.filter((e) => e.status === 'done' || e.status === 'failed').length
   const failed = entries.filter((e) => e.status === 'failed').length
   const working = finished < entries.length
   const selectedIds = selected.filter((id) => doneIds.includes(id))
+  const untaggedIds = doneIds.filter((id) => !tagged.has(id))
+  const taggedCount = doneIds.length - untaggedIds.length
+  const allTagged = !working && doneIds.length > 0 && untaggedIds.length === 0
 
   const onFiles = (list: FileList | null) => {
     if (list && list.length) addFiles(list)
@@ -70,16 +78,28 @@ export function AddItems() {
           <>
             <div className="card" aria-live="polite">
               <div className="row">
-                <strong style={{ flex: 1 }}>{working ? 'Processing photos' : 'All photos added'}</strong>
+                <strong style={{ flex: 1 }}>
+                  {working ? 'Processing photos' : allTagged ? 'All items tagged' : 'Tagging'}
+                </strong>
                 <span className="hint">
-                  {finished} of {entries.length}
+                  {working ? `${finished} of ${entries.length}` : `${taggedCount} of ${doneIds.length} tagged`}
                 </span>
               </div>
-              <div className="progress wide" role="progressbar" aria-label="Overall progress" aria-valuemin={0} aria-valuemax={entries.length} aria-valuenow={finished}>
-                <span style={{ width: `${(finished / entries.length) * 100}%` }} />
-              </div>
+              {working ? (
+                <div className="progress wide" role="progressbar" aria-label="Photos processed" aria-valuemin={0} aria-valuemax={entries.length} aria-valuenow={finished}>
+                  <span style={{ width: `${(finished / entries.length) * 100}%` }} />
+                </div>
+              ) : (
+                <div className="progress wide" role="progressbar" aria-label="Items tagged" aria-valuemin={0} aria-valuemax={doneIds.length} aria-valuenow={taggedCount}>
+                  <span style={{ width: `${doneIds.length ? (taggedCount / doneIds.length) * 100 : 0}%` }} />
+                </div>
+              )}
               <p className="hint">
-                {working ? 'You can start tagging the finished ones while the rest load.' : 'Select items that share tags and tag them together.'}
+                {working
+                  ? 'You can start tagging the finished ones while the rest load.'
+                  : allTagged
+                    ? 'Everything has a type, colour, style and warmth. Tap Done to see your wardrobe.'
+                    : 'Select items that share tags and tag them together.'}
                 {failed > 0 && ` ${failed} ${failed === 1 ? 'photo' : 'photos'} could not be read.`}
               </p>
             </div>
@@ -88,9 +108,11 @@ export function AddItems() {
               <h2 className="section-title" style={{ flex: 1, margin: 0 }}>
                 Select to tag together
               </h2>
-              <button type="button" className="btn danger-text" style={{ color: 'var(--sel)' }} onClick={() => setImportSelection(doneIds)}>
-                Select all ready
-              </button>
+              {untaggedIds.length > 0 && (
+                <button type="button" className="btn danger-text" style={{ color: 'var(--sel)' }} onClick={() => setImportSelection(untaggedIds)}>
+                  Select untagged
+                </button>
+              )}
             </div>
 
             <div className="grid">
@@ -103,10 +125,16 @@ export function AddItems() {
                       type="button"
                       className="tile selectable"
                       aria-pressed={on}
-                      aria-label={`Photo ${e.name}`}
+                      aria-label={`Photo ${e.name}${tagged.has(e.itemId) ? ', tagged' : ''}`}
                       onClick={() => toggle(e.itemId!)}
                     >
                       <ItemImage id={e.itemId} kind="thumb" blob={thumbs?.get(e.itemId)} />
+                      {tagged.has(e.itemId) && (
+                        <span className="badge tagged">
+                          <Icon name="check" size={12} strokeWidth={3} />
+                          Tagged
+                        </span>
+                      )}
                       <span className="check">{on && <Icon name="check" size={16} strokeWidth={2.5} />}</span>
                     </button>
                   )
@@ -137,15 +165,26 @@ export function AddItems() {
             <p className="hint" style={{ textAlign: 'center' }}>
               {selectedIds.length
                 ? `${selectedIds.length} selected · tag type, style and warmth once for all`
-                : 'Untagged items wait in “To tag” on the wardrobe screen'}
+                : allTagged
+                  ? 'All done. Your clothes are in the wardrobe.'
+                  : 'Untagged items wait in “To tag” on the wardrobe screen'}
             </p>
             <div className="row">
-              <Link to="/" className="btn" onClick={() => clearImport()}>
-                Later
-              </Link>
-              <button type="button" className="btn primary" disabled={!selectedIds.length} onClick={() => setSheetOpen(true)}>
-                Tag {selectedIds.length || ''} together
-              </button>
+              {allTagged && !selectedIds.length ? (
+                <button type="button" className="btn primary" onClick={leave}>
+                  <Icon name="check" size={20} />
+                  Done
+                </button>
+              ) : (
+                <>
+                  <Link to="/" className="btn" onClick={() => clearImport()}>
+                    Later
+                  </Link>
+                  <button type="button" className="btn primary" disabled={!selectedIds.length} onClick={() => setSheetOpen(true)}>
+                    {selectedIds.length === 1 ? 'Tag 1 item' : `Tag ${selectedIds.length || ''} together`}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

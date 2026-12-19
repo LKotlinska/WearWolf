@@ -61,7 +61,7 @@ export function TagTogetherSheet({
               onApplied(n)
             }}
           >
-            Apply to {n}
+            {n === 1 ? 'Apply' : `Apply to ${n}`}
           </button>
         </>
       }

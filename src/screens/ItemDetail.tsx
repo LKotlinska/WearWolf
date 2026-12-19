@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { ItemImage, useToast } from '../components/ui'
+import { ConfirmDialog, ItemImage, useToast } from '../components/ui'
 import { db, displayName, missingTags } from '../lib/db'
 import { COLOURS } from '../lib/tags'
 
@@ -12,10 +13,52 @@ function wornText(count: number, last: number | null): string {
   return `Last worn ${when} · worn ${count} ${count === 1 ? 'time' : 'times'}`
 }
 
+function ItemMenu({ id, onDelete }: { id: string; onDelete: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <div className="menu" ref={ref}>
+      <button type="button" className="icon-btn" aria-label="More actions" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="more" strokeWidth={3} />
+      </button>
+      {open && (
+        <ul className="menu-list">
+          <li>
+            <Link to={`/item/${id}/edit`}>
+              <Icon name="edit" size={20} />
+              Edit
+            </Link>
+          </li>
+          <li>
+            <button type="button" className="danger" onClick={() => { setOpen(false); onDelete() }}>
+              <Icon name="trash" size={20} />
+              Delete
+            </button>
+          </li>
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export function ItemDetail() {
   const { id = '' } = useParams()
   const item = useLiveQuery(() => db.items.get(id).then((i) => i ?? null), [id])
   const [toast, showToast] = useToast()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const navigate = useNavigate()
 
   if (item === undefined) return null
   if (item === null) {
@@ -61,20 +104,15 @@ export function ItemDetail() {
           <Link to="/" className="icon-btn" aria-label="Back to wardrobe">
             <Icon name="back" />
           </Link>
-          <span className="spacer" />
-          <Link to={`/item/${id}/edit`} className="btn">
-            <Icon name="edit" size={20} />
-            Edit
-          </Link>
+          <div className="title-block">
+            <h1 className="item-title">{displayName(item)}</h1>
+            <p className="subtitle">{wornText(item.wornCount, item.lastWorn)}</p>
+          </div>
+          <ItemMenu id={id} onDelete={() => setConfirmDelete(true)} />
         </div>
 
         <div className="hero-photo">
           <ItemImage id={item.id} kind="photo" blob={item.photo} alt={displayName(item)} />
-        </div>
-
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, letterSpacing: '-0.02em' }}>{displayName(item)}</h1>
-          <p className="subtitle">{wornText(item.wornCount, item.lastWorn)}</p>
         </div>
 
         {needs.length > 0 && (
@@ -124,6 +162,19 @@ export function ItemDetail() {
           ))}
         </dl>
       </main>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this item?"
+        body={`The ${displayName(item).toLowerCase()} is removed from your wardrobe. This can’t be undone unless you restore a backup.`}
+        confirmLabel="Delete"
+        danger
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          setConfirmDelete(false)
+          navigate('/', { replace: true })
+          await db.items.delete(id)
+        }}
+      />
       {toast}
     </>
   )
