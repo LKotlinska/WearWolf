@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { OutfitBoard } from '../components/OutfitBoard'
 import { BottomNav, ItemImage, Sheet, useToast } from '../components/ui'
 import { db, displayName, type Item } from '../lib/db'
-import { alternatives, eligible, scoreOutfit, slotOf, SLOT_WORD, type OutfitSettings, type Slot } from '../lib/outfit'
+import { alternatives, eligible, layersWork, scoreOutfit, slotOf, SLOT_WORD, type OutfitSettings, type Slot } from '../lib/outfit'
 import {
   addPiece,
   createOutfit,
@@ -288,7 +288,10 @@ function AddSheet({
         const slot = slotOf(i)
         if (slot === 'accessory') return !types.has(i.type)
         if (slot === 'legwear') return hasLegs && !slots.has('legwear')
-        return (slot === 'layer' || slot === 'shoes') && !slots.has(slot)
+        if (slot === 'shoes') return !slots.has('shoes')
+        // Another layer, or a shirt worn open over a T-shirt, when they layer the way people wear them.
+        if (slot === 'layer' || (slot === 'top' && i.type === 'Shirt')) return layersWork([...pieces, i])
+        return false
       })
       .map((item) => ({ item, outfit: scoreOutfit([...pieces, item], { settings }) }))
       .sort((a, b) => b.outfit.score - a.outfit.score)
@@ -297,7 +300,7 @@ function AddSheet({
 
   return (
     <Sheet open={open} title="Add a piece" onClose={onClose}>
-      <p className="hint">A layer, shoes, tights or an accessory. Best match first.</p>
+      <p className="hint">A layer, an open shirt, shoes, tights or an accessory. Best match first.</p>
       <div className="option-list">
         {options.map((o) => (
           <OptionRow key={o.item.id} item={o.item} why={`${o.item.type} · ${o.outfit.title}`} onClick={() => onAdd(o.item)} />

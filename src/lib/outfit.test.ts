@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newItem, type Item } from './db'
-import { alternatives, DEFAULT_SETTINGS, eligible, forgotten, generate, outfitKey, scoreOutfit, seededRng, slotOf, type OutfitSettings } from './outfit'
+import { alternatives, DEFAULT_SETTINGS, dressiness, eligible, forgotten, generate, layersWork, outfitKey, scoreOutfit, seededRng, slotOf, sortPieces, type OutfitSettings } from './outfit'
 
 const NOW = Date.UTC(2026, 11, 19)
 const DAY = 86_400_000
@@ -61,7 +61,7 @@ describe('generate', () => {
     item('T-shirt', 'White'),
     item('Jeans', 'Blue'),
     item('Trousers', 'Black'),
-    item('Boots', 'Black'),
+    item('Shoes', 'Black'),
     item('Coat', 'Beige', { warmth: ['Cold'] }),
     item('Bag', 'Brown'),
   ]
@@ -112,13 +112,13 @@ describe('generate', () => {
   })
 
   it('explains what is missing', () => {
-    const r = generate([item('Shirt', 'White'), item('Boots', 'Black')], settings({ weather: 'Cold' }), opts())
+    const r = generate([item('Shirt', 'White'), item('Shoes', 'Black')], settings({ weather: 'Cold' }), opts())
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.message).toMatch(/no bottoms or dresses/)
   })
 
   it('builds outfits from all warmths when no weather is picked', () => {
-    const wardrobe = [item('Shirt', 'White', { warmth: ['Hot'] }), item('Trousers', 'Black', { warmth: ['Cold'] }), item('Boots', 'Black')]
+    const wardrobe = [item('Shirt', 'White', { warmth: ['Hot'] }), item('Trousers', 'Black', { warmth: ['Cold'] }), item('Shoes', 'Black')]
     const r = generate(wardrobe, settings({ weather: null }), opts())
     expect(r.ok).toBe(true)
     const none = generate([item('Shirt', 'White')], settings({ weather: null }), opts())
@@ -136,8 +136,8 @@ describe('scoreOutfit', () => {
   const ctx = { settings: settings(), now: NOW }
 
   it('likes neutrals with one accent more than three bright colours', () => {
-    const calm = scoreOutfit([item('Sweater', 'Red'), item('Trousers', 'Black'), item('Boots', 'Black')], ctx)
-    const loud = scoreOutfit([item('Sweater', 'Red'), item('Trousers', 'Green'), item('Boots', 'Yellow')], ctx)
+    const calm = scoreOutfit([item('Sweater', 'Red'), item('Trousers', 'Black'), item('Shoes', 'Black')], ctx)
+    const loud = scoreOutfit([item('Sweater', 'Red'), item('Trousers', 'Green'), item('Shoes', 'Yellow')], ctx)
     expect(calm.score).toBeGreaterThan(loud.score)
     expect(calm.title).toBe('Red accent on black')
   })
@@ -148,7 +148,7 @@ describe('scoreOutfit', () => {
   })
 
   it('treats navy, camel and olive as neutrals and compares bright shades by family', () => {
-    expect(scoreOutfit([item('Sweater', 'Burgundy'), item('Trousers', 'Navy'), item('Boots', 'Camel')], ctx).title).toBe('Burgundy accent on navy')
+    expect(scoreOutfit([item('Sweater', 'Burgundy'), item('Trousers', 'Navy'), item('Shoes', 'Camel')], ctx).title).toBe('Burgundy accent on navy')
     expect(scoreOutfit([item('Sweater', 'Cream'), item('Trousers', 'Olive')], ctx).title).toBe('Cream and olive')
     expect(scoreOutfit([item('Shirt', 'Light blue'), item('Trousers', 'Navy')], ctx).title).toBe('Light blue accent on navy')
     expect(scoreOutfit([item('Shirt', 'Burgundy'), item('Skirt', 'Red')], ctx).title).toBe('Shades of red')
@@ -172,7 +172,7 @@ describe('scoreOutfit', () => {
 
   it('rewards rain-friendly shoes when it rains', () => {
     const rain = { settings: settings({ rain: true }), now: NOW }
-    const dry = scoreOutfit([item('Shirt', 'White'), item('Jeans', 'Blue'), item('Boots', 'Black', { rainFriendly: true })], rain)
+    const dry = scoreOutfit([item('Shirt', 'White'), item('Jeans', 'Blue'), item('Shoes', 'Black', { rainFriendly: true })], rain)
     const wet = scoreOutfit([item('Shirt', 'White'), item('Jeans', 'Blue'), item('Shoes', 'Black')], rain)
     expect(dry.score).toBeGreaterThan(wet.score)
   })
@@ -212,5 +212,101 @@ describe('forgotten', () => {
     const neverOld = item('Dress', 'Orange', { lastWorn: null, createdAt: NOW - 120 * DAY })
     const neverNew = item('Hat', 'Black', { lastWorn: null, createdAt: NOW - 5 * DAY })
     expect(forgotten([recent, old, older, neverOld, neverNew], NOW)).toEqual([older, neverOld, old])
+  })
+})
+
+describe('layers', () => {
+  const tee = item('T-shirt', 'White')
+  const shirt = item('Shirt', 'Blue')
+  const sweater = item('Sweater', 'Grey')
+  const jeans = item('Jeans', 'Blue')
+  const cardigan = item('Cardigan', 'Beige')
+  const blazer = item('Jacket', 'Navy', { subtype: 'Blazer' })
+  const coat = item('Coat', 'Camel', { subtype: 'Wool coat' })
+
+  it('allows a shirt open over a T-shirt, and a coat over a jacket or cardigan', () => {
+    expect(layersWork([tee, shirt, jeans])).toBe(true)
+    expect(layersWork([tee, jeans, blazer, coat])).toBe(true)
+    expect(layersWork([tee, jeans, cardigan, coat])).toBe(true)
+  })
+
+  it('never puts a top under a sweater, or a cardigan under a jacket', () => {
+    expect(layersWork([shirt, sweater, jeans])).toBe(false)
+    expect(layersWork([tee, sweater, jeans])).toBe(false)
+    expect(layersWork([tee, jeans, cardigan, blazer])).toBe(false)
+    expect(layersWork([tee, shirt, cardigan, jeans])).toBe(false)
+  })
+
+  it('builds a coat over a jacket only when it is cold, and always layers sensibly', () => {
+    const wardrobe = [tee, item('T-shirt', 'Black'), shirt, jeans, item('Trousers', 'Black'), item('Shoes', 'Black'), cardigan, blazer, coat].map((i) => ({
+      ...i,
+      warmth: ['Mild', 'Cold'],
+    }))
+    let coatOverJacket = 0
+    let openShirt = 0
+    for (let seed = 1; seed <= 80; seed++) {
+      for (const weather of ['Cold', 'Mild'] as const) {
+        const r = generate(wardrobe, settings({ weather }), opts(seed))
+        if (!r.ok) throw new Error(r.message)
+        const t = types(r.outfit.pieces)
+        expect(layersWork(r.outfit.pieces)).toBe(true)
+        if (t.includes('Coat') && t.includes('Jacket')) {
+          expect(weather).toBe('Cold')
+          coatOverJacket++
+        }
+        if (t.filter((x) => x === 'T-shirt' || x === 'Shirt').length === 2) openShirt++
+      }
+    }
+    expect(coatOverJacket).toBeGreaterThan(0)
+    expect(openShirt).toBeGreaterThan(0)
+  })
+
+  it('lists the coat before the jacket, and an open shirt after the top under it', () => {
+    expect(types(sortPieces([shirt, blazer, jeans, coat, tee].filter((p) => p !== blazer)))).toEqual(['Coat', 'T-shirt', 'Shirt', 'Jeans'])
+    expect(types(sortPieces([tee, blazer, coat, jeans]))).toEqual(['Coat', 'Jacket', 'T-shirt', 'Jeans'])
+  })
+
+  it('says how the layers go together', () => {
+    const ctx = { settings: settings({ weather: 'Cold' }), now: NOW }
+    expect(scoreOutfit([tee, jeans, blazer, coat], ctx).reason).toContain('The camel wool coat goes over the navy blazer.')
+    expect(scoreOutfit([tee, shirt, jeans], ctx).reason).toContain('The blue shirt is worn open over the white t-shirt.')
+  })
+
+  it('offers only swaps that layer sensibly', () => {
+    const alts = alternatives([tee, shirt, sweater, jeans], [tee, shirt, jeans], shirt, settings(), NOW)
+    expect(alts.map((a) => a.item)).toEqual([])
+  })
+})
+
+describe('dressiness', () => {
+  it('comes from the kind, else the type nudged by occasion and style', () => {
+    expect(dressiness(item('Shoes', 'Black', { subtype: 'Heels' }))).toBe(3)
+    expect(dressiness(item('Shoes', 'Black', { subtype: 'Trainers' }))).toBe(1)
+    expect(dressiness(item('Shoes', 'Black'))).toBe(2)
+    expect(dressiness(item('Shoes', 'Black', { occasions: ['Evening'] }))).toBe(3)
+    expect(dressiness(item('Trousers', 'Black', { styles: ['Sporty'] }))).toBe(1)
+  })
+
+  it('prefers pieces that are equally dressy, and scores known clashes lower', () => {
+    const ctx = { settings: settings(), now: NOW }
+    const blazer = item('Jacket', 'Black', { subtype: 'Blazer' })
+    const shirt = item('Shirt', 'White')
+    const loafers = item('Shoes', 'Black', { subtype: 'Loafers' })
+    const smart = scoreOutfit([blazer, item('Blouse', 'White'), item('Trousers', 'Black', { subtype: 'Tailored' }), item('Shoes', 'Black', { subtype: 'Heels' })], ctx)
+    const mixed = scoreOutfit([blazer, shirt, item('Trousers', 'Black', { subtype: 'Cargo' }), item('Shoes', 'Black', { subtype: 'Trainers' })], ctx)
+    expect(smart.score).toBeGreaterThan(mixed.score)
+    expect(smart.reason).toContain('Everything is equally dressy.')
+
+    const puffer = item('Coat', 'Black', { subtype: 'Puffer' })
+    const clash = scoreOutfit([puffer, shirt, item('Trousers', 'Black'), item('Shoes', 'Black', { subtype: 'Heels' })], ctx)
+    const fine = scoreOutfit([puffer, shirt, item('Trousers', 'Black'), loafers], ctx)
+    expect(fine.score).toBeGreaterThan(clash.score)
+  })
+
+  it('still scores items without a kind sensibly', () => {
+    const ctx = { settings: settings(), now: NOW }
+    const same = scoreOutfit([item('Shirt', 'White'), item('Trousers', 'Black'), item('Shoes', 'Black')], ctx)
+    const hoodie = scoreOutfit([item('Hoodie', 'White'), item('Trousers', 'Black', { occasions: ['Formal'] }), item('Shoes', 'Black')], ctx)
+    expect(same.score).toBeGreaterThan(hoodie.score)
   })
 })
