@@ -93,11 +93,6 @@ function EditItemForm({ id }: { id: string }) {
 
         <ChipGroup
           legend="Colours"
-          note={
-            draft.detectedColours.length
-              ? `detected ${draft.detectedColours.join(', ')} · main first, up to 3`
-              : 'main first, up to 3'
-          }
           options={COLOUR_NAMES}
           selected={draft.colours}
           ordered
