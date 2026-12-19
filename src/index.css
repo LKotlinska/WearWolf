@@ -826,9 +826,27 @@ dialog.confirm .row {
   object-fit: contain;
 }
 
+.form-screen {
+  gap: 28px;
+}
+
+.form-screen > .top-bar {
+  margin-bottom: -12px;
+}
+
+.edit-head {
+  align-items: center;
+  gap: 16px;
+}
+
+.edit-head .field-label {
+  flex: 1;
+  min-width: 0;
+}
+
 .edit-photo {
-  width: 148px;
-  height: 148px;
+  width: 112px;
+  height: 112px;
   border-radius: 12px;
   overflow: hidden;
   background: var(--tile);
@@ -941,7 +959,7 @@ details.more[open] > summary svg {
 .details-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 28px;
   padding-bottom: 8px;
 }
 

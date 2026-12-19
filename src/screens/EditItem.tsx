@@ -60,7 +60,7 @@ function EditItemForm({ id }: { id: string }) {
 
   return (
     <>
-      <main className="screen no-nav">
+      <main className="screen no-nav form-screen">
         <div className="top-bar">
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Icon name="back" />
@@ -73,7 +73,7 @@ function EditItemForm({ id }: { id: string }) {
           )}
         </div>
 
-        <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
+        <div className="row edit-head">
           <div className="edit-photo">
             <ItemImage id={draft.id} kind="thumb" blob={draft.thumb} />
           </div>
@@ -112,7 +112,7 @@ function EditItemForm({ id }: { id: string }) {
         <details className="more card">
           <summary>
             More details
-            <span className="note">Occasion, fabric, pattern, finish…</span>
+            <span className="spacer" />
             <Icon name="chevronDown" size={20} />
           </summary>
           <div className="details-body">
