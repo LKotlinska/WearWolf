@@ -9,6 +9,7 @@ const PATHS = {
   back: 'm15 6-6 6 6 6',
   chevronDown: 'm6 9 6 6 6-6',
   chevronRight: 'm9 6 6 6-6 6',
+  chevronUp: 'm6 15 6-6 6 6',
   check: 'm5 12.5 4.5 4.5L19 7.5',
   camera: 'M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z M12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
   images: 'M3.5 7.5v11a2 2 0 0 0 2 2h11 M7.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z m-2 10 4-4 3 3 2-2 5 5',
@@ -21,6 +22,7 @@ const PATHS = {
   laundry: 'M5 3.5h14v17H5Z M5 7.5h14 M12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   tag: 'M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7 7a1 1 0 0 1-1.4 0Z M8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
   calendar: 'M4.5 6h15v14h-15Z M4.5 10h15 M8.5 3.5v4 M15.5 3.5v4',
+  more: 'M12 5.5v.01 M12 12v.01 M12 18.5v.01',
 } as const
 
 export type IconName = keyof typeof PATHS

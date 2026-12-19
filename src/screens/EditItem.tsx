@@ -138,10 +138,6 @@ function EditItemForm({ id }: { id: string }) {
           </div>
         </details>
 
-        <button type="button" className="btn danger-text" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirmDelete(true)}>
-          <Icon name="trash" size={20} />
-          Delete item
-        </button>
       </main>
 
       <div className="action-bar">
@@ -152,6 +148,9 @@ function EditItemForm({ id }: { id: string }) {
             </p>
           )}
           <div className="row">
+            <button type="button" className="btn square danger" aria-label="Delete item" onClick={() => setConfirmDelete(true)}>
+              <Icon name="trash" size={20} />
+            </button>
             <button
               type="button"
               className={nextId ? 'btn' : 'btn primary'}

@@ -156,10 +156,16 @@ interface ChipGroupProps {
   ordered?: boolean
   max?: number
   swatches?: boolean
+  /** Show this many options until "Show all" is tapped; selected ones always show. 0 shows all. */
+  collapseAfter?: number
   onChange: (next: string[]) => void
 }
 
-export function ChipGroup({ legend, note, options, selected, single, ordered, max, swatches, onChange }: ChipGroupProps) {
+export function ChipGroup({ legend, note, options, selected, single, ordered, max, swatches, collapseAfter = 6, onChange }: ChipGroupProps) {
+  const [expanded, setExpanded] = useState(false)
+  const collapsible = collapseAfter > 0 && options.length > collapseAfter + 1
+  const visible = collapsible && !expanded ? options.filter((o, i) => i < collapseAfter || selected.includes(o)) : options
+  const hidden = options.length - visible.length
   const toggle = (value: string) => {
     const on = selected.includes(value)
     if (single) return onChange(on ? [] : [value])
@@ -173,7 +179,7 @@ export function ChipGroup({ legend, note, options, selected, single, ordered, ma
         {legend} {note && <span className="legend-note">· {note}</span>}
       </legend>
       <div className="chips">
-        {options.map((o) => {
+        {visible.map((o) => {
           const index = selected.indexOf(o)
           const on = index >= 0
           return (
@@ -184,6 +190,12 @@ export function ChipGroup({ legend, note, options, selected, single, ordered, ma
             </button>
           )
         })}
+        {collapsible && (expanded || hidden > 0) && (
+          <button type="button" className="chip more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show fewer' : `${hidden} more`}
+            <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
+          </button>
+        )}
       </div>
     </fieldset>
   )

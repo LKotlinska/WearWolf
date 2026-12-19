@@ -577,6 +577,74 @@ a {
   flex: 1;
 }
 
+.btn.square,
+.action-bar .row .btn.square {
+  flex: 0 0 48px;
+  width: 48px;
+  padding: 0;
+  justify-content: center;
+}
+
+.btn.danger {
+  color: var(--danger);
+}
+
+/* Overflow menu (⋮) */
+
+.menu {
+  position: relative;
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--chip-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.menu-list button,
+.menu-list a {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-list button:hover,
+.menu-list a:hover,
+.menu-list button:focus-visible,
+.menu-list a:focus-visible {
+  background: var(--tile);
+}
+
+.menu-list .danger {
+  color: var(--danger);
+}
+
+.chip.more {
+  border-style: dashed;
+  color: var(--sel);
+  font-weight: 600;
+}
+
 /* Sheets and dialogs */
 
 dialog.sheet {
