@@ -37,7 +37,7 @@ export function SavedOutfitScreen() {
 
   const pieces = outfit.itemIds.flatMap((pid) => items.find((i) => i.id === pid) ?? []) as Item[]
   const missing = outfit.itemIds.length - pieces.length
-  const tags = [outfit.weather, outfit.occasion ?? 'Any occasion', outfit.style ?? 'Any style']
+  const tags = [outfit.weather ?? 'Any weather', outfit.occasion ?? 'Any occasion', outfit.style ?? 'Any style']
 
   const wear = async () => {
     if (undo) {

@@ -119,7 +119,7 @@ export function openSaved(outfit: SavedOutfit, items: Item[]) {
   currentStore.set({
     settings: {
       ...settingsStore.get(),
-      weather: outfit.weather as OutfitSettings['weather'],
+      weather: (outfit.weather ?? null) as OutfitSettings['weather'],
       occasion: outfit.occasion,
       style: outfit.style,
       startId: null,

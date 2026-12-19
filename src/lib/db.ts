@@ -41,7 +41,8 @@ export interface SavedOutfit {
   /** A short phrase, such as "Red accent on black". */
   title: string
   reason: string
-  weather: string
+  /** null when no weather was picked. */
+  weather: string | null
   occasion: string | null
   style: string | null
   wornCount: number
