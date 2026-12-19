@@ -6,9 +6,28 @@ export const TYPES = [
 ] as const
 
 export const STYLES = [
-  'Casual', 'Simple', 'Cool', 'Cute', 'Playful', 'Romantic', 'Gothic', 'Dark academia', 'Elegant',
-  'Glamour', 'Elaborate', 'Eclectic', 'Risqué', 'Vintage', 'Boho', 'Sporty',
+  'Artsy', 'Ballerina', 'Basic', 'Beach', 'Biker', 'Boho', 'Business casual', 'Casual', 'Comfy', 'Cottagecore',
+  'Dark Academia', 'Eclectic', 'Edgy', 'Elegant', 'Ethereal', 'Feminine', 'Folk', 'Formal', 'Fun', 'Glamorous',
+  'Goth', 'Grunge', 'Hipster', 'Minimalist', 'Modest', 'Prairie', 'Punk', 'Romantic', 'Sporty', 'Street',
+  'Traditional', 'Vintage',
 ] as const
+
+/** Styles from the first style list, mapped to the current one. */
+export const RENAMED_STYLES: Record<string, string> = {
+  Simple: 'Minimalist',
+  Cool: 'Edgy',
+  Cute: 'Feminine',
+  Playful: 'Fun',
+  Gothic: 'Goth',
+  'Dark academia': 'Dark Academia',
+  Glamour: 'Glamorous',
+  Elaborate: 'Glamorous',
+}
+
+/** Rename old styles and drop duplicates, keeping the order. */
+export function migrateStyles(styles: string[]): string[] {
+  return [...new Set(styles.map((s) => RENAMED_STYLES[s] ?? s))]
+}
 
 export const OCCASIONS = ['Everyday', 'Work', 'Formal', 'Evening'] as const
 export const WARMTH = ['Hot', 'Warm', 'Mild', 'Cold'] as const
@@ -21,7 +40,7 @@ export const FABRICS = [
 export const PATTERNS = ['Plain', 'Stripes', 'Checks', 'Floral', 'Dots', 'Lace', 'Animal', 'Graphic'] as const
 export const FINISHES = ['Sheer', 'Shimmering'] as const
 
-/** Named colours with a representative swatch, used for detection and display. */
+/** Named colours with a swatch for display (a CSS background: a hex colour or, for Mix, a gradient). */
 export const COLOURS: Record<string, string> = {
   Black: '#1C1F21',
   White: '#F7F7F5',
@@ -37,6 +56,8 @@ export const COLOURS: Record<string, string> = {
   Purple: '#6D4C8E',
   Gold: '#C2A04A',
   Silver: '#BFC4C7',
+  // Several colours at once, for prints and patchwork. Never detected from photos.
+  Mix: 'conic-gradient(#A8282E, #E3C042, #3F6E4E, #3B5F9E, #6D4C8E, #A8282E)',
 }
 export const COLOUR_NAMES = Object.keys(COLOURS)
 

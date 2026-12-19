@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { migrateStyles, STYLES } from './tags'
 
 export interface Item {
   id: string
@@ -33,7 +34,7 @@ export interface CustomTag {
   label: string
 }
 
-class WardrobeDB extends Dexie {
+export class WardrobeDB extends Dexie {
   items!: EntityTable<Item, 'id'>
   customTags!: EntityTable<CustomTag, 'id'>
 
@@ -43,6 +44,28 @@ class WardrobeDB extends Dexie {
       items: 'id, createdAt, type',
       customTags: '++id, group, &[group+label]',
     })
+    // v2: the style list was replaced. Rename old styles; keep the rest as the user's own tags.
+    this.version(2)
+      .stores({})
+      .upgrade(async (tx) => {
+        const styles = new Set<string>()
+        await tx
+          .table<Item, string>('items')
+          .toCollection()
+          .modify((item) => {
+            item.styles = migrateStyles(item.styles)
+            item.styles.forEach((s) => styles.add(s))
+          })
+        await addMissingStyleTags(tx.table('customTags') as EntityTable<CustomTag, 'id'>, styles)
+      })
+  }
+}
+
+/** Make sure every style in use is either built in or one of the user's own tags. */
+export async function addMissingStyleTags(table: EntityTable<CustomTag, 'id'>, used: Iterable<string>): Promise<void> {
+  for (const label of used) {
+    if ((STYLES as readonly string[]).includes(label)) continue
+    if (!(await table.where({ group: 'Style', label }).count())) await table.add({ group: 'Style', label })
   }
 }
 
