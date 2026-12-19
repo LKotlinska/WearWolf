@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newItem, type Item } from './db'
-import { alternatives, DEFAULT_SETTINGS, eligible, generate, outfitKey, scoreOutfit, seededRng, slotOf, type OutfitSettings } from './outfit'
+import { alternatives, DEFAULT_SETTINGS, eligible, forgotten, generate, outfitKey, scoreOutfit, seededRng, slotOf, type OutfitSettings } from './outfit'
 
 const NOW = Date.UTC(2026, 11, 19)
 const DAY = 86_400_000
@@ -180,5 +180,16 @@ describe('reason', () => {
   it('says so when nothing fits the picked style', () => {
     const s = scoreOutfit([item('Sweater', 'Red'), item('Trousers', 'Black')], { settings: settings({ style: 'Punk' }), now: NOW })
     expect(s.reason).toMatch(/Nothing in Punk fits/)
+  })
+})
+
+describe('forgotten', () => {
+  it('lists items not worn in 60 days, oldest first, counting never-worn ones from when they were added', () => {
+    const recent = item('Shirt', 'White', { lastWorn: NOW - 10 * DAY })
+    const old = item('Skirt', 'Beige', { lastWorn: NOW - 90 * DAY })
+    const older = item('Coat', 'Black', { lastWorn: NOW - 200 * DAY })
+    const neverOld = item('Dress', 'Orange', { lastWorn: null, createdAt: NOW - 120 * DAY })
+    const neverNew = item('Hat', 'Black', { lastWorn: null, createdAt: NOW - 5 * DAY })
+    expect(forgotten([recent, old, older, neverOld, neverNew], NOW)).toEqual([older, neverOld, old])
   })
 })

@@ -195,6 +195,16 @@ export function daysUnworn(item: Item, now: number): number {
   return Math.floor((now - (item.lastWorn ?? item.createdAt)) / DAY)
 }
 
+/** Items count as forgotten after this many days without being worn. */
+export const FORGOTTEN_DAYS = 60
+
+/** Items not worn (or, if never worn, added) at least FORGOTTEN_DAYS ago, oldest first. */
+export function forgotten(items: Item[], now = Date.now()): Item[] {
+  return items
+    .filter((i) => daysUnworn(i, now) >= FORGOTTEN_DAYS)
+    .sort((a, b) => daysUnworn(b, now) - daysUnworn(a, now))
+}
+
 function freshnessScore(pieces: Item[], now: number): number {
   const avg = pieces.reduce((sum, p) => sum + Math.min(1, daysUnworn(p, now) / 60), 0) / pieces.length
   return Math.round(20 * avg)
@@ -286,7 +296,7 @@ export function scoreOutfit(pieces: Item[], ctx: ScoreContext): Scored {
 export function unwornText(days: number): string {
   if (days < 14) return `${days} days`
   if (days < 63) return `${Math.round(days / 7)} weeks`
-  const months = Math.round(days / 30)
+  const months = Math.floor(days / 30)
   return months === 1 ? 'a month' : `${months} months`
 }
 

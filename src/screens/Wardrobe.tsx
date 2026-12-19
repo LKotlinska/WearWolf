@@ -5,6 +5,7 @@ import { ItemImage, BottomNav, EmptyState } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { db, displayName, isTagged } from '../lib/db'
 import { activeFilters, matches, toggleFilter } from '../lib/filter'
+import { forgotten } from '../lib/outfit'
 import { useWardrobeFilters } from '../lib/stores'
 import { FilterSheet } from './FilterSheet'
 
@@ -15,6 +16,7 @@ export function Wardrobe() {
 
   const shown = useMemo(() => (items ?? []).filter((i) => matches(i, filters, search)), [items, filters, search])
   const toTag = useMemo(() => (items ?? []).filter((i) => !isTagged(i)).length, [items])
+  const forgottenCount = useMemo(() => forgotten(items ?? []).length, [items])
   const active = activeFilters(filters)
 
   if (!items) return null
@@ -83,6 +85,15 @@ export function Wardrobe() {
                   </button>
                 ))}
               </div>
+            )}
+
+            {forgottenCount > 0 && active.length === 0 && !search && (
+              <Link to="/forgotten" className="banner link-banner">
+                <span>
+                  <strong>{forgottenCount}</strong> {forgottenCount === 1 ? 'item' : 'items'} not worn in 2 months
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </Link>
             )}
 
             {shown.length === 0 ? (

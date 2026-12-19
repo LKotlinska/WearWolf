@@ -4,6 +4,7 @@ import { AddItems } from './screens/AddItems'
 import { CreateOutfit } from './screens/CreateOutfit'
 import { EditItem } from './screens/EditItem'
 import { Favourites } from './screens/Favourites'
+import { Forgotten } from './screens/Forgotten'
 import { ItemDetail } from './screens/ItemDetail'
 import { OutfitResult } from './screens/OutfitResult'
 import { SavedOutfitScreen } from './screens/SavedOutfit'
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/outfit" element={<OutfitResult />} />
         <Route path="/outfit/:id" element={<SavedOutfitScreen />} />
         <Route path="/favourites" element={<Favourites />} />
+        <Route path="/forgotten" element={<Forgotten />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
