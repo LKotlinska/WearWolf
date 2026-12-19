@@ -23,17 +23,26 @@ const PATHS = {
   tag: 'M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7 7a1 1 0 0 1-1.4 0Z M8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
   calendar: 'M4.5 6h15v14h-15Z M4.5 10h15 M8.5 3.5v4 M15.5 3.5v4',
   more: 'M12 5.5v.01 M12 12v.01 M12 18.5v.01',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+  sunCloud: 'M8 3v1.5 M3.5 8H5 M4.8 4.8l1 1 M11 8.5A3.5 3.5 0 1 0 6.3 11 M8 20h9.5a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 8 20Z',
+  cloud: 'M7 19h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 19Z',
+  snow: 'M12 2v20 M4 7l16 10 M20 7 4 17 M9.5 3.5 12 6l2.5-2.5 M9.5 20.5 12 18l2.5 2.5',
+  umbrella: 'M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z M12 12v6.5a2 2 0 0 0 4 0',
+  lock: 'M6.5 11h11v9h-11Z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  shuffle: 'M3 7h3.5c2.5 0 3.6 1.4 5 4.5S14.5 17 17 17h4 M3 17h3.5c1.4 0 2.3-.5 3-1.4 M14.5 8.4c.7-.9 1.6-1.4 3-1.4H21 M18.5 4.5 21 7l-2.5 2.5 M18.5 14.5 21 17l-2.5 2.5',
+  thumbUp: 'M7 10v10H4V10Z M7 10l4-7a2 2 0 0 1 2.9 2.2L13 9h5.6a2 2 0 0 1 2 2.4l-1.5 7A2 2 0 0 1 17.1 20H7',
+  thumbDown: 'M7 14V4H4v10Z M7 14l4 7a2 2 0 0 0 2.9-2.2L13 15h5.6a2 2 0 0 0 2-2.4l-1.5-7A2 2 0 0 0 17.1 4H7',
 } as const
 
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name, size = 24, strokeWidth = 1.8 }: { name: IconName; size?: number; strokeWidth?: number }) {
+export function Icon({ name, size = 24, strokeWidth = 1.8, fill = 'none' }: { name: IconName; size?: number; strokeWidth?: number; fill?: string }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={fill}
       stroke="currentColor"
       strokeWidth={strokeWidth}
       strokeLinecap="round"

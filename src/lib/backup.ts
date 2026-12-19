@@ -1,8 +1,9 @@
-import { addMissingStyleTags, db, type CustomTag, type Item } from './db'
+import { addMissingStyleTags, db, type CustomTag, type Item, type SavedOutfit, type Vote } from './db'
 import { migrateStyles } from './tags'
 
 const FORMAT = 'fash-wardrobe-backup'
-const VERSION = 1
+// v2 adds saved outfits and votes. v1 files still restore.
+const VERSION = 2
 
 interface EncodedBlob {
   type: string
@@ -17,6 +18,8 @@ interface BackupFile {
   exportedAt: string
   items: SerializedItem[]
   customTags: Omit<CustomTag, 'id'>[]
+  outfits?: SavedOutfit[]
+  votes?: Vote[]
 }
 
 async function blobToBase64(blob: Blob): Promise<EncodedBlob> {
@@ -43,7 +46,14 @@ function base64ToBlob({ type, data }: EncodedBlob): Blob {
 export async function createBackup(): Promise<Blob> {
   const parts: BlobPart[] = []
   const tags = (await db.customTags.toArray()).map(({ group, label }) => ({ group, label }))
-  const head = { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), customTags: tags }
+  const head = {
+    format: FORMAT,
+    version: VERSION,
+    exportedAt: new Date().toISOString(),
+    customTags: tags,
+    outfits: await db.outfits.toArray(),
+    votes: await db.votes.toArray(),
+  }
   parts.push(JSON.stringify(head).slice(0, -1) + ',"items":[')
   let first = true
   // Load one item at a time to keep memory low on a phone.
@@ -96,8 +106,10 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
   const existing = new Set(await db.items.toCollection().primaryKeys())
   const updated = items.filter((i) => existing.has(i.id)).length
 
-  await db.transaction('rw', db.items, db.customTags, async () => {
+  await db.transaction('rw', [db.items, db.customTags, db.outfits, db.votes], async () => {
     await db.items.bulkPut(items)
+    await db.outfits.bulkPut(parsed.outfits ?? [])
+    await db.votes.bulkPut(parsed.votes ?? [])
     for (const tag of parsed.customTags ?? []) {
       const exists = await db.customTags.where({ group: tag.group, label: tag.label }).count()
       if (!exists) await db.customTags.add({ group: tag.group, label: tag.label })

@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { ConfirmDialog, ItemImage, useToast } from '../components/ui'
+import { ConfirmDialog, ItemImage, OverflowMenu, useToast } from '../components/ui'
 import { db, displayName, missingTags } from '../lib/db'
+import { slotOf } from '../lib/outfit'
+import { setOutfitSettings } from '../lib/outfitState'
 import { COLOURS } from '../lib/tags'
 
 function wornText(count: number, last: number | null): string {
@@ -11,46 +13,6 @@ function wornText(count: number, last: number | null): string {
   const days = Math.floor((Date.now() - last) / 86_400_000)
   const when = days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`
   return `Last worn ${when} · worn ${count} ${count === 1 ? 'time' : 'times'}`
-}
-
-function ItemMenu({ id, onDelete }: { id: string; onDelete: () => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: PointerEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
-  return (
-    <div className="menu" ref={ref}>
-      <button type="button" className="icon-btn" aria-label="More actions" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="more" strokeWidth={3} />
-      </button>
-      {open && (
-        <ul className="menu-list">
-          <li>
-            <Link to={`/item/${id}/edit`}>
-              <Icon name="edit" size={20} />
-              Edit
-            </Link>
-          </li>
-          <li>
-            <button type="button" className="danger" onClick={() => { setOpen(false); onDelete() }}>
-              <Icon name="trash" size={20} />
-              Delete
-            </button>
-          </li>
-        </ul>
-      )}
-    </div>
-  )
 }
 
 export function ItemDetail() {
@@ -108,7 +70,12 @@ export function ItemDetail() {
             <h1 className="item-title">{displayName(item)}</h1>
             <p className="subtitle">{wornText(item.wornCount, item.lastWorn)}</p>
           </div>
-          <ItemMenu id={id} onDelete={() => setConfirmDelete(true)} />
+          <OverflowMenu
+            actions={[
+              { label: 'Edit', icon: 'edit', to: `/item/${id}/edit` },
+              { label: 'Delete', icon: 'trash', danger: true, onSelect: () => setConfirmDelete(true) },
+            ]}
+          />
         </div>
 
         <div className="hero-photo">
@@ -162,6 +129,23 @@ export function ItemDetail() {
           ))}
         </dl>
       </main>
+      {slotOf(item) && (
+        <div className="action-bar">
+          <div className="action-bar-inner">
+            <button
+              type="button"
+              className="btn primary block"
+              onClick={() => {
+                setOutfitSettings({ startId: item.id })
+                navigate('/create')
+              }}
+            >
+              <Icon name="sparkle" size={20} />
+              Build around this
+            </button>
+          </div>
+        </div>
+      )}
       <ConfirmDialog
         open={confirmDelete}
         title="Delete this item?"

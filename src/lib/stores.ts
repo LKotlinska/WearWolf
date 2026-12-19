@@ -6,7 +6,7 @@ import { processPhoto } from './images'
 import { BUILT_IN, type CustomGroup } from './tags'
 
 /** A tiny external store, so state survives navigating between screens. */
-function createStore<T>(initial: T) {
+export function createStore<T>(initial: T) {
   let state = initial
   const listeners = new Set<() => void>()
   return {
@@ -22,7 +22,7 @@ function createStore<T>(initial: T) {
   }
 }
 
-function useStore<T>(store: ReturnType<typeof createStore<T>>): [T, typeof store.set] {
+export function useStore<T>(store: ReturnType<typeof createStore<T>>): [T, typeof store.set] {
   const value = useSyncExternalStore(store.subscribe, store.get)
   return [value, store.set]
 }

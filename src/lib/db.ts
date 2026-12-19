@@ -34,9 +34,32 @@ export interface CustomTag {
   label: string
 }
 
+export interface SavedOutfit {
+  id: string
+  createdAt: number
+  itemIds: string[]
+  /** A short phrase, such as "Red accent on black". */
+  title: string
+  reason: string
+  weather: string
+  occasion: string | null
+  style: string | null
+  wornCount: number
+  lastWorn: number | null
+}
+
+/** Thumbs up or down for one combination of pieces, keyed by outfitKey(). */
+export interface Vote {
+  key: string
+  vote: 1 | -1
+  createdAt: number
+}
+
 export class WardrobeDB extends Dexie {
   items!: EntityTable<Item, 'id'>
   customTags!: EntityTable<CustomTag, 'id'>
+  outfits!: EntityTable<SavedOutfit, 'id'>
+  votes!: EntityTable<Vote, 'key'>
 
   constructor(name = 'wardrobe') {
     super(name)
@@ -58,6 +81,11 @@ export class WardrobeDB extends Dexie {
           })
         await addMissingStyleTags(tx.table('customTags') as EntityTable<CustomTag, 'id'>, styles)
       })
+    // v3: saved outfits and thumbs up or down.
+    this.version(3).stores({
+      outfits: 'id, createdAt',
+      votes: 'key',
+    })
   }
 }
 
