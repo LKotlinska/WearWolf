@@ -1019,6 +1019,41 @@ details.more[open] > summary svg {
   color: #f2c99a;
 }
 
+.banner.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fbe9e9;
+  color: #7d1d21;
+  border: 1px solid #efc4c5;
+}
+
+.banner.error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+:root[data-theme="dark"] .banner.error {
+  background: #3b2122;
+  color: #f6b8ba;
+  border-color: #5c3234;
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.field-error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
 .toast {
   position: fixed;
   left: 50%;

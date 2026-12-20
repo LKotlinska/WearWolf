@@ -146,12 +146,12 @@ export function newItem(photo: Blob, thumb: Blob, detectedColours: string[]): It
 }
 
 /** Required tags still missing; an item with none missing is "tagged". */
-export function missingTags(item: Pick<Item, 'type' | 'colours' | 'styles' | 'warmth'>): string[] {
+/** Tags an item needs before it is used in outfits. Warmth is optional: none means any weather. */
+export function missingTags(item: Pick<Item, 'type' | 'colours' | 'styles'>): string[] {
   const missing: string[] = []
   if (!item.type) missing.push('type')
   if (item.colours.length === 0) missing.push('colour')
   if (item.styles.length === 0) missing.push('style')
-  if (item.warmth.length === 0) missing.push('warmth')
   return missing
 }
 

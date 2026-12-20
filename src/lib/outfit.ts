@@ -186,7 +186,8 @@ function togetherScore(pieces: Item[]): { points: number; level?: number } {
 export function eligible(items: Item[], s: OutfitSettings): Item[] {
   return items.filter((i) => {
     if (!isTagged(i) || i.inLaundry || !slotOf(i)) return false
-    if (s.weather && !i.warmth.includes(s.weather)) return false
+    // Items without warmth suit any weather.
+    if (s.weather && i.warmth.length && !i.warmth.includes(s.weather)) return false
     if (s.comfy && i.uncomfortable) return false
     if (s.occasion) {
       const occasions = i.occasions.length ? i.occasions : ['Everyday']

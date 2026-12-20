@@ -4,9 +4,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { LocalWeatherRow } from '../components/LocalWeather'
 import { PiecePicker } from '../components/PiecePicker'
-import { BottomNav, ChipGroup, EmptyState, ItemImage, Switch } from '../components/ui'
+import { BottomNav, ChipGroup, EmptyState, ErrorMessage, ItemImage, Switch } from '../components/ui'
 import { db, displayName } from '../lib/db'
-import { WEATHERS, type Weather } from '../lib/outfit'
+import { WEATHERS, type OutfitSettings, type Weather } from '../lib/outfit'
 import { createOutfit, useOutfitSettings } from '../lib/outfitState'
 import { useTagOptions } from '../lib/stores'
 import { OCCASIONS } from '../lib/tags'
@@ -18,17 +18,17 @@ export function CreateOutfit() {
   const styles = useTagOptions('Style')
   const navigate = useNavigate()
   const [picking, setPicking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // The error is for the settings it was made with: changing any setting hides it.
+  const [error, setError] = useState<{ text: string; settings: OutfitSettings; attempt: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const count = useLiveQuery(() => db.items.count(), [])
   const start = useLiveQuery(() => (settings.startId ? db.items.get(settings.startId) : undefined), [settings.startId])
 
   const create = async () => {
     setBusy(true)
-    setError(null)
     const message = await createOutfit(settings)
     setBusy(false)
-    if (message) setError(message)
+    if (message) setError((e) => ({ text: message, settings, attempt: (e?.attempt ?? 0) + 1 }))
     else navigate('/outfit')
   }
 
@@ -117,11 +117,7 @@ export function CreateOutfit() {
           )}
         </div>
 
-        {error && (
-          <div className="banner" role="alert">
-            {error}
-          </div>
-        )}
+        {error?.settings === settings && <ErrorMessage key={error.attempt}>{error.text}</ErrorMessage>}
       </main>
 
       <div className="action-bar above-nav">

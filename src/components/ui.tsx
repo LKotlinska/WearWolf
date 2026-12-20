@@ -261,6 +261,25 @@ export function useToast(): [ReactNode, (message: string) => void] {
   return [node, setMessage]
 }
 
+/**
+ * An error that stays until the cause is fixed or the action is tried again: never a toast.
+ * It is announced to screen readers and scrolled into view when it appears, so it can't be
+ * missed below the fold. Give it a new key on each failed attempt to scroll to it again.
+ */
+export function ErrorMessage({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ref.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' })
+  }, [])
+  return (
+    <div ref={ref} className="banner error" role="alert">
+      <Icon name="alert" size={20} />
+      <span>{children}</span>
+    </div>
+  )
+}
+
 export function EmptyState({ icon, title, children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; children: ReactNode }) {
   return (
     <div className="empty">

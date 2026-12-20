@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { ConfirmDialog, useToast } from '../components/ui'
+import { ConfirmDialog, ErrorMessage, useToast } from '../components/ui'
+import { promptInstall, useInstallState } from '../lib/install'
 import { backupFileName, createBackup, getLastBackup, restoreBackup, setLastBackup } from '../lib/backup'
 import { db } from '../lib/db'
 import { useTheme, type ThemeChoice } from '../lib/stores'
@@ -24,6 +25,8 @@ export function Settings() {
   const [busy, setBusy] = useState<'backup' | 'restore' | null>(null)
   const [pendingRestore, setPendingRestore] = useState<File | null>(null)
   const [toast, showToast] = useToast()
+  const [backupError, setBackupError] = useState<{ text: string; attempt: number } | null>(null)
+  const failed = (text: string) => setBackupError((e) => ({ text, attempt: (e?.attempt ?? 0) + 1 }))
   const fileRef = useRef<HTMLInputElement>(null)
   const itemCount = useLiveQuery(() => db.items.count(), [])
   const [usage, setUsage] = useState<number | null>(null)
@@ -34,6 +37,7 @@ export function Settings() {
 
   const backup = async () => {
     setBusy('backup')
+    setBackupError(null)
     try {
       const blob = await createBackup()
       const name = backupFileName()
@@ -62,7 +66,7 @@ export function Settings() {
       setLast(getLastBackup())
       showToast('Backup saved')
     } catch (err) {
-      showToast(err instanceof Error ? `Backup failed: ${err.message}` : 'Backup failed')
+      failed(err instanceof Error ? `Backup failed: ${err.message}` : 'Backup failed. Try again.')
     } finally {
       setBusy(null)
     }
@@ -70,11 +74,12 @@ export function Settings() {
 
   const restore = async (file: File) => {
     setBusy('restore')
+    setBackupError(null)
     try {
       const { added, updated } = await restoreBackup(file)
       showToast(`Restored ${added + updated} ${added + updated === 1 ? 'item' : 'items'}`)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Restore failed')
+      failed(err instanceof Error ? `Restore failed: ${err.message}` : 'Restore failed. Check that the file is a WearWolf backup.')
     } finally {
       setBusy(null)
     }
@@ -90,6 +95,8 @@ export function Settings() {
         </Link>
         <h1>Settings</h1>
       </div>
+
+      <InstallSection />
 
       <h2 className="section-title">Backup</h2>
       <section className="card" aria-label="Backup">
@@ -110,6 +117,7 @@ export function Settings() {
           <Icon name="upload" size={20} />
           {busy === 'restore' ? 'Restoring…' : 'Restore from file'}
         </button>
+        {backupError && <ErrorMessage key={backupError.attempt}>{backupError.text}</ErrorMessage>}
         <input
           ref={fileRef}
           type="file"
@@ -127,7 +135,7 @@ export function Settings() {
       <section className="card" aria-label="My tags">
         <p className="hint">Add your own styles, fabrics and types. They appear next to the built-in ones.</p>
         {CUSTOM_GROUPS.map((g) => (
-          <CustomTagEditor key={g} group={g} onMessage={showToast} />
+          <CustomTagEditor key={g} group={g} />
         ))}
       </section>
 
@@ -175,19 +183,54 @@ export function Settings() {
   )
 }
 
-function CustomTagEditor({ group, onMessage }: { group: CustomGroup; onMessage: (m: string) => void }) {
+function InstallSection() {
+  const state = useInstallState()
+  if (state === 'installed') return null
+  return (
+    <>
+      <h2 className="section-title">Install app</h2>
+      <section className="card" aria-label="Install app">
+        {state === 'ready' && (
+          <>
+            <p className="hint">Add WearWolf to your home screen. It opens full screen, like any other app, and works offline.</p>
+            <button type="button" className="btn primary block" onClick={() => void promptInstall()}>
+              <Icon name="download" size={20} />
+              Install WearWolf
+            </button>
+          </>
+        )}
+        {state === 'ios' && (
+          <p className="hint">
+            To add WearWolf to your home screen, tap Share in Safari, then Add to Home Screen.
+          </p>
+        )}
+        {state === 'unavailable' && (
+          <p className="hint">
+            To add WearWolf to your home screen, open your browser’s menu and choose Install app or Add to Home screen.
+          </p>
+        )}
+      </section>
+    </>
+  )
+}
+
+function CustomTagEditor({ group }: { group: CustomGroup }) {
   const tags = useLiveQuery(() => db.customTags.where('group').equals(group).sortBy('label'), [group])
   const [value, setValue] = useState('')
+  // Shown under the field until the next edit or tap.
+  const [error, setError] = useState<string | null>(null)
   const inputId = `custom-${group}`
+  const errorId = `${inputId}-error`
 
   const add = async () => {
     const label = value.trim()
+    setError(null)
     if (!label) return
     const exists =
       BUILT_IN[group].some((b) => b.toLowerCase() === label.toLowerCase()) ||
       (tags ?? []).some((t) => t.label.toLowerCase() === label.toLowerCase())
     if (exists) {
-      onMessage(`“${label}” is already a ${group.toLowerCase()}`)
+      setError(`“${label}” is already a ${group.toLowerCase()}.`)
       return
     }
     await db.customTags.add({ group, label })
@@ -208,12 +251,13 @@ function CustomTagEditor({ group, onMessage }: { group: CustomGroup; onMessage: 
               className="active-filter"
               aria-label={`Remove ${t.label}`}
               onClick={async () => {
+                setError(null)
                 const field = group === 'Style' ? 'styles' : group === 'Fabric' ? 'fabrics' : 'type'
                 const used = await db.items
                   .filter((i) => (field === 'type' ? i.type === t.label : (i[field] as string[]).includes(t.label)))
                   .count()
                 if (used) {
-                  onMessage(`${used} ${used === 1 ? 'item uses' : 'items use'} “${t.label}”. Remove it from them first.`)
+                  setError(`Can’t remove “${t.label}”: ${used} ${used === 1 ? 'item uses' : 'items use'} it. Remove it from them first.`)
                   return
                 }
                 await db.customTags.delete(t.id!)
@@ -237,12 +281,23 @@ function CustomTagEditor({ group, onMessage }: { group: CustomGroup; onMessage: 
           className="text-input"
           placeholder={`New ${group.toLowerCase()}`}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setError(null)
+          }}
         />
         <button type="submit" className="btn" disabled={!value.trim()}>
           Add
         </button>
       </form>
+      {error && (
+        <p id={errorId} className="field-error" role="alert">
+          <Icon name="alert" size={18} />
+          {error}
+        </p>
+      )}
     </div>
   )
 }

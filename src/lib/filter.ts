@@ -1,5 +1,5 @@
 import { displayName, type Item } from './db'
-import { familyOf, subtypesOf } from './tags'
+import { familyOf, subtypesOf, WARMTH } from './tags'
 
 export const FILTER_GROUPS = ['Type', 'Kind', 'Colour', 'Style', 'Occasion', 'Warmth', 'Fabric', 'Pattern'] as const
 export type FilterGroup = (typeof FILTER_GROUPS)[number]
@@ -20,7 +20,8 @@ function values(item: Item, group: FilterGroup): string[] {
       // Items without an occasion count as everyday.
       return item.occasions.length ? item.occasions : ['Everyday']
     case 'Warmth':
-      return item.warmth
+      // Items without warmth suit any weather.
+      return item.warmth.length ? item.warmth : [...WARMTH]
     case 'Fabric':
       return item.fabrics
     case 'Pattern':
