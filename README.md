@@ -52,3 +52,7 @@ To try it on a phone during development, run `npm run dev -- --host` and open th
   a top and bottom or a dress, shoes, a layer when it is cold, and accessories; score about 500 combinations out of
   100 (colour 30, style 25, not worn lately 20, pattern 15, fabric 10); then pick randomly among the best few.
 - Backups are JSON with base64 photos, plus saved outfits and votes. Restoring adds items and replaces items with the same id; it never deletes.
+
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE): free for personal and other noncommercial use. Commercial use needs permission from the author.
