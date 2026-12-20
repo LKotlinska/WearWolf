@@ -98,7 +98,7 @@ export function AddItems() {
                 {working
                   ? 'You can start tagging the finished ones while the rest load.'
                   : allTagged
-                    ? 'Everything has a type, colour, style and warmth. Tap Done to see your wardrobe.'
+                    ? 'Everything has a type, colour and style. Tap Done to see your wardrobe.'
                     : 'Select items that share tags and tag them together.'}
                 {failed > 0 && ` ${failed} ${failed === 1 ? 'photo' : 'photos'} could not be read.`}
               </p>

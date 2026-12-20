@@ -38,6 +38,10 @@ describe('eligible', () => {
     expect(eligible(list, settings({ comfy: true, occasion: 'Everyday' }))).toEqual([ok])
   })
 
+  it('treats items without warmth as fitting any weather', () => {
+    expect(eligible([item('Shirt', 'White', { warmth: [] })], settings({ weather: 'Cold' }))).toHaveLength(1)
+  })
+
   it('ignores warmth when no weather is picked', () => {
     const list = [item('Shirt', 'White', { warmth: ['Hot'] }), item('Coat', 'Black', { warmth: ['Cold'] })]
     expect(eligible(list, settings({ weather: null }))).toHaveLength(2)

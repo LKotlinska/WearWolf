@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { OutfitBoard } from '../components/OutfitBoard'
-import { BottomNav, ItemImage, Sheet, useToast } from '../components/ui'
+import { BottomNav, ErrorMessage, ItemImage, Sheet, useToast } from '../components/ui'
 import { db, displayName, type Item } from '../lib/db'
 import { alternatives, eligible, layersWork, scoreOutfit, slotOf, SLOT_WORD, type OutfitSettings, type Slot } from '../lib/outfit'
 import {
@@ -32,7 +32,7 @@ export function OutfitResult() {
   const [swapping, setSwapping] = useState<Item | null>(null)
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ text: string; attempt: number } | null>(null)
   const [toast, showToast] = useToast()
 
   const byId = useMemo(() => new Map((items ?? []).map((i) => [i.id, i])), [items])
@@ -45,7 +45,7 @@ export function OutfitResult() {
     setBusy(true)
     const message = await createOutfit(s, current.locked)
     setBusy(false)
-    setError(message)
+    setError((e) => (message ? { text: message, attempt: (e?.attempt ?? 0) + 1 } : null))
   }
 
   const subtitle = [s.style ?? 'Any style', s.comfy && 'Comfy only', s.rain && 'Rain', s.startId && 'Built around a piece']
@@ -79,11 +79,7 @@ export function OutfitResult() {
           )}
         </div>
 
-        {error && (
-          <div className="banner" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <ErrorMessage key={error.attempt}>{error.text}</ErrorMessage>}
 
         <div className="result-actions">
           <button type="button" className="btn primary shuffle" disabled={busy} onClick={shuffle}>
