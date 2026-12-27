@@ -98,7 +98,7 @@ export function AddItems() {
                 {working
                   ? 'You can start tagging the finished ones while the rest load.'
                   : allTagged
-                    ? 'Everything has a type, colour and style. Tap Done to see your wardrobe.'
+                    ? 'Everything has a category, colour and style. Tap Done to see your wardrobe.'
                     : 'Select items that share tags and tag them together.'}
                 {failed > 0 && ` ${failed} ${failed === 1 ? 'photo' : 'photos'} could not be read.`}
               </p>
@@ -185,7 +185,7 @@ export function AddItems() {
           <div className="action-bar-inner">
             <p className="hint" style={{ textAlign: 'center' }}>
               {selectedIds.length
-                ? `${selectedIds.length} selected · tag type, style and warmth once for all`
+                ? `${selectedIds.length} selected · tag category, style and warmth once for all`
                 : allTagged
                   ? 'All done. Your clothes are in the wardrobe.'
                   : 'Untagged items wait in “To tag” on the wardrobe screen'}

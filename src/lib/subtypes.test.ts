@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createBackup, restoreBackup } from './backup'
 import { db, displayName, newItem, WardrobeDB, type Item } from './db'
 import { kindOptions, matches, toggleFilter } from './filter'
+import { slotOf } from './outfit'
 import { applyTags } from './tagging'
-import { migrateType, subtypesOf } from './tags'
+import { CATEGORIES, migrateType, sectionOf, SECTIONS, subtypesOf } from './tags'
 
 const item = (over: Partial<Item>): Item => ({ ...newItem(new Blob(), new Blob(), []), ...over })
 
@@ -14,102 +15,154 @@ beforeEach(async () => {
   await db.customTags.clear()
 })
 
-describe('kinds', () => {
-  it('belong to built-in types only', () => {
-    expect(subtypesOf('Shoes')).toContain('Heels')
-    expect(subtypesOf('Skirt')).toEqual(['Mini', 'Midi', 'Maxi'])
-    expect(subtypesOf('Bag')).toEqual([])
-    expect(subtypesOf('Kimono')).toEqual([])
+describe('categories', () => {
+  it('sit in three sections, with unique plural labels', () => {
+    expect(SECTIONS).toEqual(['Clothing', 'Shoes', 'Accessories'])
+    expect(new Set(CATEGORIES.map((c) => c.label)).size).toBe(CATEGORIES.length)
+    expect(sectionOf('Jeans')).toBe('Clothing')
+    expect(sectionOf('Heels')).toBe('Shoes')
+    expect(sectionOf('Necklaces')).toBe('Accessories')
+    expect(sectionOf('Kimonos')).toBeUndefined()
   })
 
-  it('name the item when set', () => {
-    expect(displayName(item({ type: 'Shoes', subtype: 'Heels', colours: ['Black'] }))).toBe('Black heels')
-    expect(displayName(item({ type: 'Skirt', subtype: 'Midi', colours: ['Navy'] }))).toBe('Navy midi skirt')
-    expect(displayName(item({ type: 'Shoes', subtype: '', colours: ['Black'] }))).toBe('Black shoes')
-    // A kind that doesn't belong to the type is ignored.
-    expect(displayName(item({ type: 'Bag', subtype: 'Heels', colours: ['Black'] }))).toBe('Black bag')
+  it('have sub-categories for built-in categories only', () => {
+    expect(subtypesOf('Jeans')).toContain('Wide leg')
+    expect(subtypesOf('Skirts')).toEqual(['Maxi', 'Midi', 'Mini'])
+    expect(subtypesOf('Blazers & Cardigans')).toEqual(['Blazer', 'Cardigan'])
+    expect(subtypesOf('Bags')).toEqual([])
+    expect(subtypesOf('Kimonos')).toEqual([])
   })
 
-  it('move Boots to Shoes → Boots', () => {
-    expect(migrateType({ type: 'Boots' })).toEqual({ type: 'Shoes', subtype: 'Boots' })
-    expect(migrateType({ type: 'Coat', subtype: 'Trench' })).toEqual({ type: 'Coat', subtype: 'Trench' })
+  it('give every built-in category an outfit slot', () => {
+    for (const c of CATEGORIES) expect(slotOf({ type: c.label }), c.label).not.toBeNull()
+  })
+
+  it('name the item', () => {
+    expect(displayName(item({ type: 'Jeans', subtype: 'Wide leg', colours: ['Blue'] }))).toBe('Blue wide-leg jeans')
+    expect(displayName(item({ type: 'Skirts', subtype: 'Midi', colours: ['Navy'] }))).toBe('Navy midi skirt')
+    expect(displayName(item({ type: 'Knitwear', colours: ['Cream'] }))).toBe('Cream sweater')
+    expect(displayName(item({ type: 'Heels', colours: ['Black'] }))).toBe('Black heels')
+    // A sub-category that doesn't belong to the category is ignored.
+    expect(displayName(item({ type: 'Bags', subtype: 'Wide leg', colours: ['Black'] }))).toBe('Black bag')
+    expect(displayName(item({ type: 'Kimonos', colours: ['Red'] }))).toBe('Red kimonos')
   })
 })
 
-describe('kind migration', () => {
-  it('upgrades a phone database that has Boots as a type', async () => {
-    const name = 'boots-migration-test'
+describe('migration from types', () => {
+  const cases: [Partial<Item>, Partial<Item>][] = [
+    [{ type: 'T-shirt' }, { type: 'T-shirts & Tops', subtype: 'T-shirts' }],
+    [{ type: 'Top', subtype: 'Crop top' }, { type: 'T-shirts & Tops', subtype: 'Tops' }],
+    [{ type: 'Shirt' }, { type: 'Shirts & Blouses', subtype: 'Shirt' }],
+    [{ type: 'Blouse' }, { type: 'Shirts & Blouses', subtype: 'Blouse' }],
+    [{ type: 'Sweater', subtype: 'Turtleneck' }, { type: 'Knitwear', subtype: '' }],
+    [{ type: 'Hoodie' }, { type: 'Sweatshirts & Hoodies', subtype: '' }],
+    [{ type: 'Cardigan' }, { type: 'Blazers & Cardigans', subtype: 'Cardigan' }],
+    [{ type: 'Jacket', subtype: 'Blazer' }, { type: 'Blazers & Cardigans', subtype: 'Blazer' }],
+    [{ type: 'Jacket', subtype: 'Denim jacket' }, { type: 'Jackets', subtype: 'Denim' }],
+    [{ type: 'Jacket' }, { type: 'Jackets', subtype: '' }],
+    [{ type: 'Coat', subtype: 'Wool coat' }, { type: 'Coats', subtype: 'Wool' }],
+    [{ type: 'Trousers', subtype: 'Wide-leg' }, { type: 'Trousers', subtype: '' }],
+    [{ type: 'Trousers', subtype: 'Tailored' }, { type: 'Trousers', subtype: 'Tailored' }],
+    [{ type: 'Skirt', subtype: 'Mini' }, { type: 'Skirts', subtype: 'Mini' }],
+    [{ type: 'Dress' }, { type: 'Dresses', subtype: '' }],
+    [{ type: 'Shoes', subtype: 'Trainers' }, { type: 'Sneakers', subtype: '' }],
+    [{ type: 'Shoes', subtype: 'Ankle boots' }, { type: 'Boots', subtype: '' }],
+    [{ type: 'Shoes' }, { type: '', subtype: '' }],
+    [{ type: 'Boots' }, { type: 'Boots', subtype: '' }],
+    [{ type: 'Jewellery' }, { type: '', subtype: '' }],
+    [{ type: 'Scarf' }, { type: 'Scarves', subtype: '' }],
+  ]
+  it.each(cases)('maps %o to %o', (from, to) => {
+    expect(migrateType({ type: '', ...from })).toMatchObject(to)
+  })
+
+  it('leaves new and custom categories alone, so it can run twice', () => {
+    for (const c of CATEGORIES) for (const s of ['', ...c.subs.map((x) => x.label)]) {
+      expect(migrateType({ type: c.label, subtype: s })).toEqual({ type: c.label, subtype: s })
+    }
+    expect(migrateType({ type: 'Kimono', subtype: '' })).toEqual({ type: 'Kimono', subtype: '' })
+  })
+
+  it('upgrades a phone database from types to categories', async () => {
+    const name = 'category-migration-test'
     const old = new Dexie(name)
     old.version(3).stores({ items: 'id, createdAt, type', customTags: '++id, group, &[group+label]', outfits: 'id, createdAt', votes: 'key' })
     await old.table('items').bulkAdd([
       { id: 'a', createdAt: 1, type: 'Boots', styles: [] },
-      { id: 'b', createdAt: 2, type: 'Coat', styles: [] },
+      { id: 'b', createdAt: 2, type: 'Coat', subtype: 'Trench', styles: [] },
+      { id: 'c', createdAt: 3, type: 'Jewellery', styles: [] },
     ])
     old.close()
 
     const upgraded = new WardrobeDB(name)
-    expect(await upgraded.items.get('a')).toMatchObject({ type: 'Shoes', subtype: 'Boots' })
-    expect((await upgraded.items.get('b'))?.type).toBe('Coat')
+    expect(await upgraded.items.get('a')).toMatchObject({ type: 'Boots', subtype: '' })
+    expect(await upgraded.items.get('b')).toMatchObject({ type: 'Coats', subtype: 'Trench' })
+    expect(await upgraded.items.get('c')).toMatchObject({ type: '' })
     upgraded.close()
   })
 
-  it('restores an older backup with Boots as Shoes → Boots, and keeps kinds', async () => {
-    const boots = item({ type: 'Boots' })
+  it('maps an older backup, and leaves a new one as it is', async () => {
     const heels = item({ type: 'Shoes', subtype: 'Heels' })
-    await db.items.bulkAdd([boots, heels])
+    await db.items.add(heels)
     const json = JSON.parse(await (await createBackup()).text())
-    json.version = 3
     await db.items.clear()
 
-    await restoreBackup(new Blob([JSON.stringify(json)]))
-    expect(await db.items.get(boots.id)).toMatchObject({ type: 'Shoes', subtype: 'Boots' })
-    expect(await db.items.get(heels.id)).toMatchObject({ type: 'Shoes', subtype: 'Heels' })
+    await restoreBackup(new Blob([JSON.stringify({ ...json, version: 4 })]))
+    expect(await db.items.get(heels.id)).toMatchObject({ type: 'Heels', subtype: '' })
+
+    // A custom category named like an old type survives a new backup.
+    await db.items.put({ ...heels, type: 'Shoes', subtype: '' })
+    const fresh = await createBackup()
+    await db.items.clear()
+    await restoreBackup(fresh)
+    expect((await db.items.get(heels.id))?.type).toBe('Shoes')
   })
 })
 
-describe('kind filter', () => {
-  const heels = item({ type: 'Shoes', subtype: 'Heels' })
-  const trainers = item({ type: 'Shoes', subtype: 'Trainers' })
-  const plain = item({ type: 'Shoes' })
+describe('sub-category filter', () => {
+  const wide = item({ type: 'Jeans', subtype: 'Wide leg' })
+  const skinny = item({ type: 'Jeans', subtype: 'Skinny' })
+  const plain = item({ type: 'Jeans' })
 
-  it('narrows to the picked kinds', () => {
-    const f = { Type: ['Shoes'], Kind: ['Heels'] }
-    expect(matches(heels, f)).toBe(true)
-    expect(matches(trainers, f)).toBe(false)
+  it('narrows to the picked sub-categories', () => {
+    const f = { Type: ['Jeans'], Kind: ['Wide leg'] }
+    expect(matches(wide, f)).toBe(true)
+    expect(matches(skinny, f)).toBe(false)
     expect(matches(plain, f)).toBe(false)
+    expect(matches(plain, { Type: ['Jeans'] })).toBe(true)
   })
 
-  it('offers the kinds of the picked types', () => {
+  it('offers the sub-categories of the picked categories', () => {
     expect(kindOptions({})).toEqual([])
-    expect(kindOptions({ Type: ['Bag', 'Coat'] })).toEqual(['Wool coat', 'Trench', 'Puffer'])
+    expect(kindOptions({ Type: ['Bags', 'Coats'] })).toEqual(['Wool', 'Trench', 'Puffer'])
   })
 
-  it('drops kinds when their type is unpicked', () => {
-    const f = toggleFilter({ Type: ['Shoes', 'Coat'], Kind: ['Heels', 'Trench'] }, 'Type', 'Shoes')
-    expect(f).toEqual({ Type: ['Coat'], Kind: ['Trench'] })
+  it('drops sub-categories when their category is unpicked', () => {
+    const f = toggleFilter({ Type: ['Jeans', 'Coats'], Kind: ['Skinny', 'Trench'] }, 'Type', 'Jeans')
+    expect(f).toEqual({ Type: ['Coats'], Kind: ['Trench'] })
   })
 
-  it('finds kinds by search', () => {
-    expect(matches(heels, {}, 'heels')).toBe(true)
-    expect(matches(trainers, {}, 'heels')).toBe(false)
+  it('finds sub-categories by search', () => {
+    expect(matches(wide, {}, 'wide')).toBe(true)
+    expect(matches(skinny, {}, 'wide')).toBe(false)
   })
 })
 
-describe('tag together with a kind', () => {
-  it('sets the kind with the type, and clears a kind that no longer fits', async () => {
-    const shoes = item({ type: 'Shoes', subtype: 'Heels' })
-    const shoes2 = item({ type: 'Shoes', subtype: 'Heels' })
+describe('tag together with a sub-category', () => {
+  it('sets the sub-category with the category, and clears one that no longer fits', async () => {
+    const jeans = item({ type: 'Jeans', subtype: 'Skinny' })
+    const jeans2 = item({ type: 'Jeans', subtype: 'Skinny' })
     const blank = item({})
-    await db.items.bulkAdd([shoes, shoes2, blank])
+    await db.items.bulkAdd([jeans, jeans2, blank])
 
-    await applyTags([shoes.id, blank.id], { type: ['Shoes'], subtype: 'Boots', styles: [], warmth: [], occasions: [] })
-    expect(await db.items.get(shoes.id)).toMatchObject({ type: 'Shoes', subtype: 'Boots' })
-    expect(await db.items.get(blank.id)).toMatchObject({ type: 'Shoes', subtype: 'Boots' })
+    await applyTags([jeans.id, blank.id], { type: ['Jeans'], subtype: 'Relaxed', styles: [], warmth: [], occasions: [] })
+    expect(await db.items.get(jeans.id)).toMatchObject({ type: 'Jeans', subtype: 'Relaxed' })
+    expect(await db.items.get(blank.id)).toMatchObject({ type: 'Jeans', subtype: 'Relaxed' })
 
-    // Same type, no kind picked: the kind stays. Another type: it goes.
-    await applyTags([shoes2.id], { type: ['Shoes'], styles: [], warmth: [], occasions: [] })
-    expect((await db.items.get(shoes2.id))?.subtype).toBe('Heels')
-    await applyTags([shoes2.id], { type: ['Bag'], styles: [], warmth: [], occasions: [] })
-    expect((await db.items.get(shoes2.id))?.subtype).toBe('')
+    // Same category, none picked: the sub-category stays. Another category: it goes.
+    await applyTags([jeans2.id], { type: ['Jeans'], styles: [], warmth: [], occasions: [] })
+    expect((await db.items.get(jeans2.id))?.subtype).toBe('Skinny')
+    await applyTags([jeans2.id], { type: ['Bags'], styles: [], warmth: [], occasions: [] })
+    expect((await db.items.get(jeans2.id))?.subtype).toBe('')
   })
 })

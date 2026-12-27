@@ -35,5 +35,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    // On Windows the on-disk module cache made every file fail ("failed to find the runner") for a while after edits.
+    fsModuleCache: false,
   },
 })

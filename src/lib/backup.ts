@@ -3,8 +3,9 @@ import { migrateStyles, migrateType } from './tags'
 
 const FORMAT = 'fash-wardrobe-backup'
 // v2 adds saved outfits and votes; v3 the uncropped original of cropped photos; v4 kinds (subtype),
-// with Boots moved to Shoes → Boots. Older files still restore.
-const VERSION = 4
+// with Boots moved to Shoes → Boots; v5 categories in sections, and a section for custom categories.
+// Older files still restore.
+const VERSION = 5
 
 interface EncodedBlob {
   type: string
@@ -46,7 +47,7 @@ function base64ToBlob({ type, data }: EncodedBlob): Blob {
  */
 export async function createBackup(): Promise<Blob> {
   const parts: BlobPart[] = []
-  const tags = (await db.customTags.toArray()).map(({ group, label }) => ({ group, label }))
+  const tags = (await db.customTags.toArray()).map(({ group, label, section }) => ({ group, label, ...(section ? { section } : {}) }))
   const head = {
     format: FORMAT,
     version: VERSION,
@@ -99,7 +100,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
     throw new Error('This backup was made by a newer version of the app. Update the app first.')
   }
 
-  const items: Item[] = parsed.items.map(migrateType).map((s) => ({
+  const items: Item[] = parsed.items.map((s) => (parsed.version < 5 ? migrateType(s) : s)).map((s) => ({
     ...s,
     styles: migrateStyles(s.styles ?? []),
     photo: base64ToBlob(s.photo),
@@ -115,7 +116,7 @@ export async function restoreBackup(file: Blob): Promise<RestoreResult> {
     await db.votes.bulkPut(parsed.votes ?? [])
     for (const tag of parsed.customTags ?? []) {
       const exists = await db.customTags.where({ group: tag.group, label: tag.label }).count()
-      if (!exists) await db.customTags.add({ group: tag.group, label: tag.label })
+      if (!exists) await db.customTags.add({ group: tag.group, label: tag.label, ...(tag.section ? { section: tag.section } : {}) })
     }
     await addMissingStyleTags(db.customTags, new Set(items.flatMap((i) => i.styles)))
   })

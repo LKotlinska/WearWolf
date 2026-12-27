@@ -1,44 +1,134 @@
 // Tag vocabularies. Built-in lists; users can add their own in Settings.
 
-export const TYPES = [
-  'T-shirt', 'Top', 'Blouse', 'Shirt', 'Sweater', 'Hoodie', 'Sweatshirt', 'Cardigan', 'Trousers', 'Jeans', 'Skirt', 'Shorts',
-  'Dress', 'Jumpsuit', 'Jacket', 'Coat', 'Shoes', 'Bag', 'Jewellery', 'Scarf', 'Hat', 'Belt', 'Tights',
-] as const
+/** Items are grouped in three sections, each with its own categories. */
+export const SECTIONS = ['Clothing', 'Shoes', 'Accessories'] as const
+export type Section = (typeof SECTIONS)[number]
 
-/** An optional finer kind of a type. The noun names the item, as in "Black heels" or "Navy midi skirt". */
+/** An optional sub-category. The noun names the item, as in "Black heels" or "Navy midi skirt". */
 export interface Subtype {
   label: string
   noun: string
 }
 
+export interface Category {
+  label: string
+  section: Section
+  /** Names one item of this category when it has no sub-category, as in "Cream sweater". */
+  noun: string
+  subs: Subtype[]
+}
+
 const sub = (label: string, noun = label.toLowerCase()): Subtype => ({ label, noun })
-const lengths = (type: string) => ['Mini', 'Midi', 'Maxi'].map((l) => sub(l, `${l.toLowerCase()} ${type}`))
+const lengths = (noun: string) => ['Maxi', 'Midi', 'Mini'].map((l) => sub(l, `${l.toLowerCase()} ${noun}`))
+const cat = (section: Section, label: string, noun: string, subs: Subtype[] = []): Category => ({ label, section, noun, subs })
 
-export const SUBTYPES: Record<string, Subtype[]> = {
-  Shoes: [sub('Trainers'), sub('Heels'), sub('Flats'), sub('Loafers'), sub('Sandals'), sub('Boots'), sub('Ankle boots')],
-  Jacket: [sub('Blazer'), sub('Denim jacket'), sub('Leather jacket'), sub('Bomber', 'bomber jacket'), sub('Rain jacket')],
-  Coat: [sub('Wool coat'), sub('Trench', 'trench coat'), sub('Puffer', 'puffer coat')],
-  Sweater: [sub('Crew neck', 'crew-neck sweater'), sub('V-neck', 'V-neck sweater'), sub('Turtleneck')],
-  Top: [sub('Tank top'), sub('Crop top'), sub('Bodysuit')],
-  Skirt: lengths('skirt'),
-  Dress: lengths('dress'),
-  Trousers: [sub('Tailored', 'tailored trousers'), sub('Wide-leg', 'wide-leg trousers'), sub('Cargo', 'cargo trousers'), sub('Leggings')],
+/** Built-in categories, in the order they are offered. Category labels are what Item.type holds. */
+export const CATEGORIES: Category[] = [
+  cat('Clothing', 'Jackets', 'jacket', [sub('Leather', 'leather jacket'), sub('Denim', 'denim jacket'), sub('Bomber', 'bomber jacket'), sub('Rain', 'rain jacket')]),
+  cat('Clothing', 'Coats', 'coat', [sub('Wool', 'wool coat'), sub('Trench', 'trench coat'), sub('Puffer', 'puffer coat')]),
+  cat('Clothing', 'Blazers & Cardigans', 'layer', [sub('Blazer'), sub('Cardigan')]),
+  cat('Clothing', 'T-shirts & Tops', 'top', [sub('T-shirts', 'T-shirt'), sub('Tops', 'top'), sub('Long-sleeved', 'long-sleeved top')]),
+  cat('Clothing', 'Shirts & Blouses', 'shirt', [sub('Shirt'), sub('Blouse')]),
+  cat('Clothing', 'Knitwear', 'sweater'),
+  cat('Clothing', 'Sweatshirts & Hoodies', 'sweatshirt'),
+  cat('Clothing', 'Dresses', 'dress', lengths('dress')),
+  cat('Clothing', 'Skirts', 'skirt', lengths('skirt')),
+  cat('Clothing', 'Trousers', 'trousers', [
+    sub('Tailored', 'tailored trousers'), sub('Leggings'), sub('Cargo', 'cargo trousers'), sub('Leather', 'leather trousers'), sub('Joggers'),
+  ]),
+  cat('Clothing', 'Jeans', 'jeans', [
+    sub('Wide leg', 'wide-leg jeans'), sub('Relaxed', 'relaxed jeans'), sub('Straight & regular', 'straight jeans'),
+    sub('Baggy & loose', 'baggy jeans'), sub('Skinny', 'skinny jeans'), sub('Mom jeans'),
+  ]),
+  cat('Clothing', 'Shorts', 'shorts'),
+  cat('Clothing', 'Tights', 'tights'),
+  cat('Clothing', 'Jumpsuits', 'jumpsuit'),
+  cat('Shoes', 'Sneakers', 'sneakers'),
+  cat('Shoes', 'Boots', 'boots'),
+  cat('Shoes', 'Flats', 'flats'),
+  cat('Shoes', 'Heels', 'heels'),
+  cat('Shoes', 'Sandals', 'sandals'),
+  cat('Shoes', 'Loafers', 'loafers'),
+  cat('Accessories', 'Earrings', 'earrings'),
+  cat('Accessories', 'Necklaces', 'necklace'),
+  cat('Accessories', 'Bracelets', 'bracelet'),
+  cat('Accessories', 'Rings', 'ring'),
+  cat('Accessories', 'Belts', 'belt'),
+  cat('Accessories', 'Bags', 'bag'),
+  cat('Accessories', 'Scarves', 'scarf'),
+  cat('Accessories', 'Hats', 'hat'),
+]
+
+const BY_LABEL = new Map(CATEGORIES.map((c) => [c.label, c]))
+export const TYPES: readonly string[] = CATEGORIES.map((c) => c.label)
+
+export function categoryOf(type: string): Category | undefined {
+  return BY_LABEL.get(type)
 }
 
-/** The kinds a type can have; none for custom types. */
+/** A built-in category's section; undefined for custom ones (their section is kept with the custom tag). */
+export function sectionOf(type: string): Section | undefined {
+  return BY_LABEL.get(type)?.section
+}
+
+/** The sub-categories a category can have; none for custom categories. */
 export function subtypesOf(type: string): string[] {
-  return (SUBTYPES[type] ?? []).map((s) => s.label)
+  return (BY_LABEL.get(type)?.subs ?? []).map((s) => s.label)
 }
 
-/** The kind's noun, or undefined when it has none or the kind doesn't belong to the type. */
+/** The sub-category's noun, or undefined when it has none or it doesn't belong to the category. */
 export function subtypeNoun(type: string, subtype: string | undefined): string | undefined {
-  return subtype ? SUBTYPES[type]?.find((s) => s.label === subtype)?.noun : undefined
+  return subtype ? BY_LABEL.get(type)?.subs.find((s) => s.label === subtype)?.noun : undefined
 }
 
-/** Boots used to be a type of their own; they are now a kind of shoes. */
+/** What one item of a category is called, such as "sweater" for Knitwear; custom ones in lower case. */
+export function categoryNoun(type: string): string {
+  return BY_LABEL.get(type)?.noun ?? type.toLowerCase()
+}
+
+/**
+ * Old types and kinds, mapped to the categories that replaced them. A missing entry for a kind means
+ * "no sub-category"; a category of '' sends the item back to To tag.
+ */
+const OLD_TYPES: Record<string, { type: string; kinds?: Record<string, string>; kind?: string }> = {
+  'T-shirt': { type: 'T-shirts & Tops', kind: 'T-shirts' },
+  Top: { type: 'T-shirts & Tops', kind: 'Tops' },
+  Shirt: { type: 'Shirts & Blouses', kind: 'Shirt' },
+  Blouse: { type: 'Shirts & Blouses', kind: 'Blouse' },
+  Sweater: { type: 'Knitwear' },
+  Hoodie: { type: 'Sweatshirts & Hoodies' },
+  Sweatshirt: { type: 'Sweatshirts & Hoodies' },
+  Cardigan: { type: 'Blazers & Cardigans', kind: 'Cardigan' },
+  Jacket: { type: 'Jackets', kinds: { 'Denim jacket': 'Denim', 'Leather jacket': 'Leather', Bomber: 'Bomber', 'Rain jacket': 'Rain' } },
+  Coat: { type: 'Coats', kinds: { 'Wool coat': 'Wool', Trench: 'Trench', Puffer: 'Puffer' } },
+  // Trousers is also a new category: its new sub-categories map to themselves, so this can run twice.
+  Trousers: { type: 'Trousers', kinds: { Tailored: 'Tailored', Cargo: 'Cargo', Leggings: 'Leggings', Leather: 'Leather', Joggers: 'Joggers' } },
+  Skirt: { type: 'Skirts', kinds: { Mini: 'Mini', Midi: 'Midi', Maxi: 'Maxi' } },
+  Dress: { type: 'Dresses', kinds: { Mini: 'Mini', Midi: 'Midi', Maxi: 'Maxi' } },
+  Jumpsuit: { type: 'Jumpsuits' },
+  Shoes: { type: '' },
+  Boots: { type: 'Boots' },
+  Bag: { type: 'Bags' },
+  Scarf: { type: 'Scarves' },
+  Hat: { type: 'Hats' },
+  Belt: { type: 'Belts' },
+  Jewellery: { type: '' },
+}
+const OLD_SHOES: Record<string, string> = {
+  Trainers: 'Sneakers', Heels: 'Heels', Flats: 'Flats', Loafers: 'Loafers', Sandals: 'Sandals', Boots: 'Boots', 'Ankle boots': 'Boots',
+}
+
+/** Map an item from the old flat types to the categories. New and custom categories pass through. */
 export function migrateType<T extends { type: string; subtype?: string }>(item: T): T {
-  if (item.type === 'Boots') return { ...item, type: 'Shoes', subtype: item.subtype || 'Boots' }
-  return item
+  if (item.type === 'Jacket' && item.subtype === 'Blazer') return { ...item, type: 'Blazers & Cardigans', subtype: 'Blazer' }
+  if (item.type === 'Shoes') {
+    const type = OLD_SHOES[item.subtype ?? ''] ?? ''
+    return { ...item, type, subtype: '' }
+  }
+  const old = OLD_TYPES[item.type]
+  if (!old) return item
+  const subtype = old.kind ?? old.kinds?.[item.subtype ?? ''] ?? ''
+  return { ...item, type: old.type, subtype }
 }
 
 export const STYLES = [

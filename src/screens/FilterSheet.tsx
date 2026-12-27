@@ -1,32 +1,9 @@
+import { CategoryFilter } from '../components/CategoryPicker'
 import { ChipGroup, Sheet } from '../components/ui'
 import type { Item } from '../lib/db'
-import { FILTER_GROUPS, kindOptions, matches, withValidKinds, type FilterGroup, type Filters } from '../lib/filter'
+import { FILTER_GROUPS, matches, withValidKinds, type FilterGroup, type Filters } from '../lib/filter'
 import { useTagOptions } from '../lib/stores'
-import { COLOUR_NAMES, OCCASIONS, PATTERNS, subtypesOf, WARMTH } from '../lib/tags'
-
-/** One group of kinds per picked type that has kinds, in a box under Type. */
-function KindFilters({ filters, onChange }: { filters: Filters; onChange: (f: Filters) => void }) {
-  const types = (filters.Type ?? []).filter((t) => subtypesOf(t).length)
-  if (!types.length) return null
-  const picked = filters.Kind ?? []
-  return (
-    <div className="kind-box">
-      {types.map((type) => {
-        const kinds = subtypesOf(type)
-        return (
-          <ChipGroup
-            key={type}
-            legend={`Kind of ${type.toLowerCase()}`}
-            options={kinds}
-            selected={picked.filter((k) => kinds.includes(k))}
-            collapseAfter={0}
-            onChange={(next) => onChange({ ...filters, Kind: [...picked.filter((k) => !kinds.includes(k)), ...next] })}
-          />
-        )
-      })}
-    </div>
-  )
-}
+import { COLOUR_NAMES, OCCASIONS, PATTERNS, WARMTH } from '../lib/tags'
 
 export function FilterSheet({
   open,
@@ -43,12 +20,9 @@ export function FilterSheet({
   search: string
   onChange: (f: Filters) => void
 }) {
-  const types = useTagOptions('Type')
   const styles = useTagOptions('Style')
   const fabrics = useTagOptions('Fabric')
-  const options: Record<FilterGroup, readonly string[]> = {
-    Type: types,
-    Kind: kindOptions(filters),
+  const options: Record<Exclude<FilterGroup, 'Type' | 'Kind'>, readonly string[]> = {
     Colour: COLOUR_NAMES,
     Style: styles,
     Occasion: OCCASIONS,
@@ -75,8 +49,13 @@ export function FilterSheet({
       }
     >
       {FILTER_GROUPS.map((group) =>
-        group === 'Kind' ? (
-          <KindFilters key={group} filters={filters} onChange={onChange} />
+        group === 'Kind' ? null : group === 'Type' ? (
+          <CategoryFilter
+            key={group}
+            types={filters.Type ?? []}
+            kinds={filters.Kind ?? []}
+            onChange={(Type, Kind) => onChange(withValidKinds({ ...filters, Type, Kind }))}
+          />
         ) : (
           <ChipGroup
             key={group}

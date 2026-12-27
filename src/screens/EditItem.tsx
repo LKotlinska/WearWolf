@@ -3,11 +3,12 @@ import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react
 import { CropDialog } from '../components/CropDialog'
 import { Icon } from '../components/Icon'
 import { MoreDetails } from '../components/MoreDetails'
-import { ItemImage, ChipGroup, ConfirmDialog, KindChips } from '../components/ui'
+import { CategoryPicker } from '../components/CategoryPicker'
+import { ItemImage, ChipGroup, ConfirmDialog } from '../components/ui'
 import { db, displayName, missingTags, type Item } from '../lib/db'
 import { isFullCrop, processPhoto, type CropRect } from '../lib/images'
 import { useTagOptions } from '../lib/stores'
-import { COLOUR_NAMES, subtypesOf, WARMTH } from '../lib/tags'
+import { COLOUR_NAMES, WARMTH } from '../lib/tags'
 
 /** Whether the draft differs from the item as loaded. Photos compare by identity: a crop makes new ones. */
 function changed(a: Item, b: Item): boolean {
@@ -37,7 +38,6 @@ function EditItemForm({ id }: { id: string }) {
   // A blob URL of the uncropped photo while the crop view is open.
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [cropping, setCropping] = useState(false)
-  const types = useTagOptions('Type')
   const styles = useTagOptions('Style')
 
   useEffect(() => {
@@ -169,18 +169,7 @@ function EditItemForm({ id }: { id: string }) {
           swatches
           onChange={(v) => set('colours', v)}
         />
-        <ChipGroup
-          legend="Type"
-          options={types}
-          selected={draft.type ? [draft.type] : []}
-          single
-          onChange={(v) => {
-            const type = v[0] ?? ''
-            // A kind belongs to its type: keep it only if the new type has it too.
-            setDraft((d) => d && { ...d, type, subtype: subtypesOf(type).includes(d.subtype ?? '') ? d.subtype : '' })
-          }}
-        />
-        <KindChips type={draft.type} subtype={draft.subtype} onChange={(v) => set('subtype', v)} />
+        <CategoryPicker type={draft.type} subtype={draft.subtype} onChange={(type, subtype) => setDraft((d) => d && { ...d, type, subtype })} />
         <ChipGroup legend="Style" options={styles} selected={draft.styles} onChange={(v) => set('styles', v)} />
         <ChipGroup legend="Warmth" note="when you'd wear it" options={WARMTH} selected={draft.warmth} onChange={(v) => set('warmth', v)} />
 
