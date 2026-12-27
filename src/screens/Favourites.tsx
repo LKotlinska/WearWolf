@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { OutfitCollage } from '../components/OutfitBoard'
 import { BottomNav, EmptyState } from '../components/ui'
-import { db, type Item, type SavedOutfit } from '../lib/db'
+import { db, outfitName, type Item, type SavedOutfit } from '../lib/db'
 import { WEATHERS } from '../lib/outfit'
 
 function outfitMeta(o: SavedOutfit): string {
@@ -62,10 +62,10 @@ export function Favourites() {
             )}
             <div className="outfit-grid">
               {shown.map((o) => (
-                <Link key={o.id} to={`/outfit/${o.id}`} className="outfit-card" aria-label={`${o.title}, ${outfitMeta(o)}`}>
+                <Link key={o.id} to={`/outfit/${o.id}`} className="outfit-card" aria-label={`${outfitName(o)}, ${outfitMeta(o)}`}>
                   <OutfitCollage pieces={pieces(o)} />
                   <span className="outfit-card-text">
-                    <strong>{o.title}</strong>
+                    <strong>{outfitName(o)}</strong>
                     <span className="hint">{outfitMeta(o)}</span>
                   </span>
                 </Link>

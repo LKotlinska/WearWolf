@@ -76,7 +76,7 @@ describe('backup', () => {
   })
 
   it('restores saved outfits and votes', async () => {
-    const outfit = { id: 'o1', createdAt: 1, itemIds: ['a', 'b'], title: 'Red accent on black', reason: 'Red accent on black.', weather: 'Mild', occasion: null, style: 'Goth', wornCount: 2, lastWorn: 5 }
+    const outfit = { id: 'o1', createdAt: 1, itemIds: ['a', 'b'], title: 'Red accent on black', name: 'Gig night', reason: 'Red accent on black.', weather: 'Mild', occasion: null, style: 'Goth', wornCount: 2, lastWorn: 5 }
     await db.outfits.add(outfit)
     await db.votes.add({ key: 'a+b', vote: -1, createdAt: 1 })
     const file = await createBackup()

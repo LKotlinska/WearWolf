@@ -146,6 +146,72 @@ export function ConfirmDialog({
   )
 }
 
+/** A small dialog that asks for one line of text. An empty answer is allowed and passed on as ''. */
+export function PromptDialog({
+  open,
+  title,
+  label,
+  initial,
+  placeholder,
+  hint,
+  confirmLabel = 'Save',
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean
+  title: string
+  label: string
+  initial: string
+  placeholder?: string
+  hint?: string
+  confirmLabel?: string
+  onConfirm: (value: string) => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const [value, setValue] = useState(initial)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) {
+      setValue(initial)
+      d.showModal()
+    }
+    if (!open && d.open) d.close()
+  }, [open, initial])
+  return (
+    <dialog ref={ref} className="confirm" aria-labelledby={titleId} onClose={onCancel}>
+      <form
+        method="dialog"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onConfirm(value.trim())
+        }}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <label className="field-label">
+          {label}
+          <input className="text-input" value={value} placeholder={placeholder} maxLength={60} onChange={(e) => setValue(e.target.value)} />
+          {hint && (
+            <span className="hint" style={{ fontWeight: 400 }}>
+              {hint}
+            </span>
+          )}
+        </label>
+        <div className="row">
+          <button type="button" className="btn" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary">
+            {confirmLabel}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
 interface ChipGroupProps {
   legend: string
   note?: string
