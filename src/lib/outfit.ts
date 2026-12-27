@@ -2,7 +2,7 @@
 // Points (out of 100): colour 25, style 20, not worn lately 20, pieces go together 15, pattern 10, fabric 10.
 
 import { displayName, isTagged, type Item } from './db'
-import { familyOf, subtypesOf } from './tags'
+import { familyOf, sectionOf, subtypesOf } from './tags'
 
 export const WEATHERS = ['Hot', 'Warm', 'Mild', 'Cold'] as const
 export type Weather = (typeof WEATHERS)[number]
@@ -46,40 +46,56 @@ export const SLOT_WORD: Record<Slot, string> = {
   accessory: 'accessory',
 }
 
-const TYPE_SLOT: Record<string, Slot> = {
-  'T-shirt': 'top',
-  Top: 'top',
-  Blouse: 'top',
-  Shirt: 'top',
-  Sweater: 'top',
-  Hoodie: 'top',
-  Sweatshirt: 'top',
-  Cardigan: 'layer',
-  Jacket: 'layer',
-  Coat: 'layer',
+const CATEGORY_SLOT: Record<string, Slot> = {
+  Jackets: 'layer',
+  Coats: 'layer',
+  'Blazers & Cardigans': 'layer',
+  'T-shirts & Tops': 'top',
+  'Shirts & Blouses': 'top',
+  Knitwear: 'top',
+  'Sweatshirts & Hoodies': 'top',
   Trousers: 'bottom',
   Jeans: 'bottom',
-  Skirt: 'bottom',
+  Skirts: 'bottom',
   Shorts: 'bottom',
-  Dress: 'onePiece',
-  Jumpsuit: 'onePiece',
-  Shoes: 'shoes',
+  Dresses: 'onePiece',
+  Jumpsuits: 'onePiece',
   Tights: 'legwear',
-  Bag: 'accessory',
-  Jewellery: 'accessory',
-  Scarf: 'accessory',
-  Hat: 'accessory',
-  Belt: 'accessory',
 }
 
-/** The slot an item fills, or null for types the generator doesn't know (such as custom types). */
+/** The slot an item fills, or null for categories the generator doesn't know (such as custom ones). */
 export function slotOf(item: Pick<Item, 'type'>): Slot | null {
-  return TYPE_SLOT[item.type] ?? null
+  const section = sectionOf(item.type)
+  if (section === 'Shoes') return 'shoes'
+  if (section === 'Accessories') return 'accessory'
+  return CATEGORY_SLOT[item.type] ?? null
 }
 
-/** The item's kind, if it has one that belongs to its type. */
+/** The item's sub-category, if it has one that belongs to its category. */
 function kindOf(item: Item): string {
   return item.subtype && subtypesOf(item.type).includes(item.subtype) ? item.subtype : ''
+}
+
+/**
+ * The piece as the layering rules think of it: Cardigan, Jacket, Coat, Shirt (can be worn open),
+ * Top (can go under an open shirt), else its category.
+ */
+function role(item: Item): string {
+  const kind = kindOf(item)
+  switch (item.type) {
+    case 'Blazers & Cardigans':
+      return kind === 'Cardigan' ? 'Cardigan' : 'Jacket'
+    case 'Jackets':
+      return 'Jacket'
+    case 'Coats':
+      return 'Coat'
+    case 'Shirts & Blouses':
+      return kind === 'Blouse' ? 'Blouse' : 'Shirt'
+    case 'T-shirts & Tops':
+      return 'Top'
+    default:
+      return item.type
+  }
 }
 
 // Layers
@@ -88,21 +104,22 @@ function kindOf(item: Item): string {
 export type LayerRole = 'light' | 'jacket' | 'coat'
 
 /** Tops a shirt can be worn open over. Nothing goes under a sweater. */
-const UNDER_OPEN_SHIRT = new Set(['T-shirt', 'Top'])
+const UNDER_OPEN_SHIRT = new Set(['Top'])
 
 /** The top worn underneath, and a shirt worn open over it when there are two tops. */
 function tops(pieces: Item[]): { base?: Item; open?: Item } {
   const all = pieces.filter((p) => slotOf(p) === 'top')
   if (all.length < 2) return { base: all[0] }
-  const open = all.find((p) => p.type === 'Shirt')
+  const open = all.find((p) => role(p) === 'Shirt')
   return { base: all.find((p) => p !== open), open }
 }
 
 export function layerRole(item: Item, pieces: Item[] = []): LayerRole | null {
-  if (item.type === 'Cardigan') return 'light'
-  if (item.type === 'Jacket') return 'jacket'
-  if (item.type === 'Coat') return 'coat'
-  if (item.type === 'Shirt' && tops(pieces).open === item) return 'light'
+  const r = role(item)
+  if (r === 'Cardigan') return 'light'
+  if (r === 'Jacket') return 'jacket'
+  if (r === 'Coat') return 'coat'
+  if (r === 'Shirt' && tops(pieces).open === item) return 'light'
   return null
 }
 
@@ -115,7 +132,7 @@ export function layersWork(pieces: Item[]): boolean {
   if (topCount > 2) return false
   if (topCount === 2) {
     const { base, open } = tops(pieces)
-    if (!open || !base || !UNDER_OPEN_SHIRT.has(base.type)) return false
+    if (!open || !base || !UNDER_OPEN_SHIRT.has(role(base))) return false
   }
   const roles = pieces.map((p) => layerRole(p, pieces))
   const count = (r: LayerRole) => roles.filter((x) => x === r).length
@@ -125,10 +142,10 @@ export function layersWork(pieces: Item[]): boolean {
 
 /** One sentence on how the layers go together, if there is more than one. */
 function layerSentence(pieces: Item[], name: (p: Item) => string): string | null {
-  const coat = pieces.find((p) => p.type === 'Coat')
-  const jacket = pieces.find((p) => p.type === 'Jacket')
+  const coat = pieces.find((p) => role(p) === 'Coat')
+  const jacket = pieces.find((p) => role(p) === 'Jacket')
   const { base, open } = tops(pieces)
-  const cardigan = pieces.find((p) => p.type === 'Cardigan')
+  const cardigan = pieces.find((p) => role(p) === 'Cardigan')
   const under = base ?? pieces.find((p) => slotOf(p) === 'onePiece')
   if (coat && jacket) return `The ${name(coat)} goes over the ${name(jacket)}.`
   if (open && base) return `The ${name(open)} is worn open over the ${name(base)}.`
@@ -138,35 +155,38 @@ function layerSentence(pieces: Item[], name: (p: Item) => string): string | null
 
 // Dressiness: 1 casual, 2 smart, 3 dressy
 
+/** Sub-categories and shoes that set how dressy a piece is, whatever its styles. */
 const KIND_DRESSINESS: Record<string, number> = {
-  Trainers: 1, Heels: 3, Flats: 2, Loafers: 2, Sandals: 1, Boots: 2, 'Ankle boots': 2,
-  Blazer: 3, 'Denim jacket': 1, 'Leather jacket': 2, Bomber: 1, 'Rain jacket': 1,
-  'Wool coat': 3, Trench: 3, Puffer: 1,
-  'Crew neck': 2, 'V-neck': 2, Turtleneck: 2,
-  'Tank top': 1, 'Crop top': 1, Bodysuit: 2,
-  Tailored: 3, 'Wide-leg': 2, Cargo: 1, Leggings: 1,
+  Leather: 2, Denim: 1, Bomber: 1, Rain: 1,
+  Wool: 3, Trench: 3, Puffer: 1,
+  Blazer: 3, Blouse: 3, 'T-shirts': 1,
+  Tailored: 3, Cargo: 1, Leggings: 1, Joggers: 1,
 }
+const SHOE_DRESSINESS: Record<string, number> = {
+  Sneakers: 1, Heels: 3, Flats: 2, Loafers: 2, Sandals: 1, Boots: 2,
+}
+/** A starting point for categories, nudged by occasions and styles. */
 const TYPE_DRESSINESS: Record<string, number> = {
-  'T-shirt': 1, Hoodie: 1, Sweatshirt: 1, Jeans: 1, Shorts: 1, Blouse: 3,
+  'Sweatshirts & Hoodies': 1, Jeans: 1, Shorts: 1,
 }
 const DRESSY_STYLES = new Set(['Elegant', 'Formal', 'Glamorous'])
 const CASUAL_STYLES = new Set(['Sporty', 'Beach', 'Comfy'])
 
-/** How dressy a piece is: from its kind when it has one, else its type nudged by its occasions and styles. */
+/** How dressy a piece is: from its sub-category or shoe type when they say, else its category nudged by occasions and styles. */
 export function dressiness(item: Item): number {
-  const kind = KIND_DRESSINESS[kindOf(item)]
-  if (kind) return kind
+  const fixed = KIND_DRESSINESS[kindOf(item)] ?? SHOE_DRESSINESS[item.type]
+  if (fixed) return fixed
   let level = TYPE_DRESSINESS[item.type] ?? 2
   if (item.occasions.some((o) => o === 'Formal' || o === 'Evening') || item.styles.some((s) => DRESSY_STYLES.has(s))) level++
   if (item.styles.some((s) => CASUAL_STYLES.has(s))) level--
   return Math.max(1, Math.min(3, level))
 }
 
-/** Pairs that rarely work, by kind or type. */
+/** Pairs that rarely work, by sub-category or category. */
 const CLASHES: [string, string][] = [
   ['Puffer', 'Heels'],
-  ['Hoodie', 'Blazer'],
-  ['Sandals', 'Wool coat'],
+  ['Sweatshirts & Hoodies', 'Blazer'],
+  ['Sandals', 'Wool'],
   ['Sandals', 'Puffer'],
 ]
 
@@ -431,7 +451,7 @@ export function unwornText(days: number): string {
 /** Top of the body to the feet: the coat before the jacket before a cardigan, a shirt worn open after the top under it. */
 export function sortPieces(pieces: Item[]): Item[] {
   const LAYER_RANK: Record<string, number> = { Coat: 0, Jacket: 1, Cardigan: 2 }
-  const rank = (p: Item) => SLOT_ORDER.indexOf(slotOf(p)!) * 10 + (LAYER_RANK[p.type] ?? 0) + (layerRole(p, pieces) === 'light' && p.type === 'Shirt' ? 1 : 0)
+  const rank = (p: Item) => SLOT_ORDER.indexOf(slotOf(p)!) * 10 + (LAYER_RANK[role(p)] ?? 0) + (layerRole(p, pieces) === 'light' && role(p) === 'Shirt' ? 1 : 0)
   return [...pieces].sort((a, b) => rank(a) - rank(b))
 }
 
@@ -492,20 +512,20 @@ function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], picked: Weather | n
     )
     if (choice) out.push(choice)
   }
-  const hasType = (type: string) => out.some((p) => p.type === type)
+  const hasRole = (r: string) => out.some((p) => role(p) === r)
 
   if (!has('shoes')) add('shoes')
   if (!has('layer') && rng() < LAYER_CHANCE[weather]) add('layer')
   // Cold: a coat over a jacket (not a rain jacket) or a cardigan, now and then.
-  const underCoat = out.some((p) => p.type === 'Cardigan' || (p.type === 'Jacket' && kindOf(p) !== 'Rain jacket'))
-  if (weather === 'Cold' && underCoat && !hasType('Coat') && rng() < 0.5) addFrom(pool.layer.filter((p) => p.type === 'Coat'))
+  const underCoat = out.some((p) => role(p) === 'Cardigan' || (role(p) === 'Jacket' && !(p.type === 'Jackets' && kindOf(p) === 'Rain')))
+  if (weather === 'Cold' && underCoat && !hasRole('Coat') && rng() < 0.5) addFrom(pool.layer.filter((p) => role(p) === 'Coat'))
   // A shirt worn open over a T-shirt or top, when no cardigan or jacket is on.
   const { base, open } = tops(out)
-  if (weather !== 'Hot' && base && !open && UNDER_OPEN_SHIRT.has(base.type) && !hasType('Cardigan') && !hasType('Jacket') && rng() < 0.25) {
-    addFrom(pool.top.filter((p) => p.type === 'Shirt'))
+  if (weather !== 'Hot' && base && !open && UNDER_OPEN_SHIRT.has(role(base)) && !hasRole('Cardigan') && !hasRole('Jacket') && rng() < 0.25) {
+    addFrom(pool.top.filter((p) => role(p) === 'Shirt'))
   }
 
-  const legsShow = out.some((p) => p.type === 'Skirt' || p.type === 'Shorts' || p.type === 'Dress')
+  const legsShow = out.some((p) => p.type === 'Skirts' || p.type === 'Shorts' || p.type === 'Dresses')
   const mini = out.some((p) => kindOf(p) === 'Mini')
   const legwearChance = weather === 'Any' ? 0.3 : mini ? 0.75 : 0.5
   if (!has('legwear') && legsShow && (weather === 'Cold' || weather === 'Mild' || weather === 'Any') && rng() < legwearChance) add('legwear')
@@ -514,7 +534,7 @@ function buildOne(pool: Record<Slot, Item[]>, fixed: Item[], picked: Weather | n
   for (let n = out.filter((p) => slotOf(p) === 'accessory').length; n < wanted; n++) {
     const types = new Set(out.map((p) => p.type))
     const choice = pick(
-      pool.accessory.filter((p) => !types.has(p.type) && !(weather === 'Hot' && p.type === 'Scarf')),
+      pool.accessory.filter((p) => !types.has(p.type) && !(weather === 'Hot' && p.type === 'Scarves')),
       rng,
     )
     if (!choice) break

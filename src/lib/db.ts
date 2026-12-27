@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { migrateStyles, migrateType, STYLES, subtypeNoun } from './tags'
+import { categoryNoun, migrateStyles, migrateType, STYLES, subtypeNoun, type Section } from './tags'
 
 export interface Item {
   id: string
@@ -14,8 +14,9 @@ export interface Item {
   /** The crop, as fractions of the original. */
   crop?: { x: number; y: number; w: number; h: number }
   name: string
+  /** The category, such as Jeans (see CATEGORIES). Empty: not tagged yet. */
   type: string
-  /** An optional finer kind of the type, such as Heels for Shoes (see SUBTYPES). Empty or missing: none. */
+  /** An optional sub-category, such as Wide leg for Jeans. Empty or missing: none. */
   subtype?: string
   /** Main colour first, then up to two accents. */
   colours: string[]
@@ -38,6 +39,8 @@ export interface CustomTag {
   id?: number
   group: string
   label: string
+  /** For a custom category: the section it shows in. Missing: Clothing. */
+  section?: Section
 }
 
 export interface SavedOutfit {
@@ -107,6 +110,17 @@ export class WardrobeDB extends Dexie {
             Object.assign(item, migrateType(item))
           })
       })
+    // v5: flat types became categories in three sections, with sub-categories.
+    this.version(5)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table<Item, string>('items')
+          .toCollection()
+          .modify((item) => {
+            Object.assign(item, migrateType(item))
+          })
+      })
   }
 }
 
@@ -151,7 +165,7 @@ export function newItem(photo: Blob, thumb: Blob, detectedColours: string[]): It
 /** Tags an item needs before it is used in outfits. Warmth is optional: none means any weather. */
 export function missingTags(item: Pick<Item, 'type' | 'colours' | 'styles'>): string[] {
   const missing: string[] = []
-  if (!item.type) missing.push('type')
+  if (!item.type) missing.push('category')
   if (item.colours.length === 0) missing.push('colour')
   if (item.styles.length === 0) missing.push('style')
   return missing
@@ -164,7 +178,7 @@ export function isTagged(item: Item): boolean {
 export function displayName(item: Pick<Item, 'name' | 'type' | 'colours' | 'subtype'>): string {
   if (item.name.trim()) return item.name.trim()
   const colour = item.colours[0]
-  const type = subtypeNoun(item.type, item.subtype) ?? (item.type ? item.type.toLowerCase() : 'item')
+  const type = subtypeNoun(item.type, item.subtype) ?? (item.type ? categoryNoun(item.type) : 'item')
   if (!colour) return item.type || 'Untagged item'
   return `${colour} ${type}`
 }

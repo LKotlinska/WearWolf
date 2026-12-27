@@ -3,7 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { db, newItem, requestPersistence } from './db'
 import type { Filters } from './filter'
 import { processPhoto } from './images'
-import { BUILT_IN, type CustomGroup } from './tags'
+import { BUILT_IN, CATEGORIES, TYPES, type CustomGroup, type Section } from './tags'
 
 /** A tiny external store, so state survives navigating between screens. */
 export function createStore<T>(initial: T) {
@@ -166,6 +166,23 @@ export function useTagOptions(group: CustomGroup): string[] {
   const custom = useLiveQuery(() => db.customTags.where('group').equals(group).toArray(), [group])
   const extra = (custom ?? []).map((t) => t.label).sort((a, b) => a.localeCompare(b))
   return [...BUILT_IN[group], ...extra.filter((l) => !BUILT_IN[group].includes(l))]
+}
+
+export interface CategoryOption {
+  label: string
+  section: Section
+  subs: string[]
+}
+
+/** Built-in categories, then the user's own, each in its section. Custom ones have no sub-categories. */
+export function useCategoryOptions(): CategoryOption[] {
+  const custom = useLiveQuery(() => db.customTags.where('group').equals('Type').toArray(), [])
+  const builtIn = CATEGORIES.map((c) => ({ label: c.label, section: c.section, subs: c.subs.map((s) => s.label) }))
+  const own = (custom ?? [])
+    .filter((t) => !TYPES.includes(t.label))
+    .sort((a, b) => a.label.localeCompare(b.label))
+    .map((t) => ({ label: t.label, section: t.section ?? 'Clothing', subs: [] }))
+  return [...builtIn, ...own]
 }
 
 // Appearance

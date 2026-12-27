@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { MoreDetails, type DetailValues } from '../components/MoreDetails'
-import { ChipGroup, KindChips, Sheet } from '../components/ui'
+import { CategoryPicker } from '../components/CategoryPicker'
+import { ChipGroup, Sheet } from '../components/ui'
 import { db } from '../lib/db'
 import { applyTags } from '../lib/tagging'
 import { useTagOptions } from '../lib/stores'
@@ -22,7 +23,6 @@ export function TagTogetherSheet({
   onApplied: (count: number) => void
   onEditOneByOne: () => void
 }) {
-  const types = useTagOptions('Type')
   const styles = useTagOptions('Style')
   const [type, setType] = useState<string[]>([])
   const [kind, setKind] = useState('')
@@ -96,11 +96,14 @@ export function TagTogetherSheet({
         swatches
         onChange={setColours}
       />
-      <ChipGroup legend="Type" note="pick one" options={types} selected={type} single onChange={(v) => {
-        setType(v)
-        setKind('')
-      }} />
-      {type[0] && <KindChips type={type[0]} subtype={kind} onChange={setKind} />}
+      <CategoryPicker
+        type={type[0] ?? ''}
+        subtype={kind}
+        onChange={(t, k) => {
+          setType(t ? [t] : [])
+          setKind(k)
+        }}
+      />
       <ChipGroup legend="Style" options={styles} selected={style} onChange={setStyle} />
       <ChipGroup legend="Warmth" note="when you'd wear it" options={WARMTH} selected={warmth} onChange={setWarmth} />
       <MoreDetails values={details} bulk onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />

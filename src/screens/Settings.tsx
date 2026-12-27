@@ -7,7 +7,7 @@ import { promptInstall, useInstallState } from '../lib/install'
 import { backupFileName, createBackup, getLastBackup, restoreBackup, setLastBackup } from '../lib/backup'
 import { db } from '../lib/db'
 import { useTheme, type ThemeChoice } from '../lib/stores'
-import { BUILT_IN, CUSTOM_GROUPS, type CustomGroup } from '../lib/tags'
+import { BUILT_IN, CUSTOM_GROUPS, SECTIONS, type CustomGroup, type Section } from '../lib/tags'
 
 function formatDate(d: Date | null): string {
   if (!d) return 'Never'
@@ -133,7 +133,7 @@ export function Settings() {
 
       <h2 className="section-title">My tags</h2>
       <section className="card" aria-label="My tags">
-        <p className="hint">Add your own styles, fabrics and types. They appear next to the built-in ones.</p>
+        <p className="hint">Add your own styles, fabrics and categories. They appear next to the built-in ones.</p>
         {CUSTOM_GROUPS.map((g) => (
           <CustomTagEditor key={g} group={g} />
         ))}
@@ -217,6 +217,9 @@ function InstallSection() {
 function CustomTagEditor({ group }: { group: CustomGroup }) {
   const tags = useLiveQuery(() => db.customTags.where('group').equals(group).sortBy('label'), [group])
   const [value, setValue] = useState('')
+  // Custom categories go in a section.
+  const [section, setSection] = useState<Section>('Clothing')
+  const noun = group === 'Type' ? 'category' : group.toLowerCase()
   // Shown under the field until the next edit or tap.
   const [error, setError] = useState<string | null>(null)
   const inputId = `custom-${group}`
@@ -230,17 +233,17 @@ function CustomTagEditor({ group }: { group: CustomGroup }) {
       BUILT_IN[group].some((b) => b.toLowerCase() === label.toLowerCase()) ||
       (tags ?? []).some((t) => t.label.toLowerCase() === label.toLowerCase())
     if (exists) {
-      setError(`“${label}” is already a ${group.toLowerCase()}.`)
+      setError(`“${label}” is already a ${noun}.`)
       return
     }
-    await db.customTags.add({ group, label })
+    await db.customTags.add(group === 'Type' ? { group, label, section } : { group, label })
     setValue('')
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <label htmlFor={inputId} style={{ fontWeight: 600 }}>
-        {group === 'Style' ? 'Styles' : group === 'Fabric' ? 'Fabrics' : 'Types'}
+        {group === 'Style' ? 'Styles' : group === 'Fabric' ? 'Fabrics' : 'Categories'}
       </label>
       {tags && tags.length > 0 && (
         <div className="chips">
@@ -264,7 +267,17 @@ function CustomTagEditor({ group }: { group: CustomGroup }) {
               }}
             >
               {t.label}
+              {group === 'Type' && <span className="hint">· {t.section ?? 'Clothing'}</span>}
               <Icon name="close" size={16} strokeWidth={2} />
+            </button>
+          ))}
+        </div>
+      )}
+      {group === 'Type' && (
+        <div className="segmented" role="group" aria-label="Section for a new category">
+          {SECTIONS.map((s) => (
+            <button key={s} type="button" aria-pressed={section === s} onClick={() => setSection(s)}>
+              {s}
             </button>
           ))}
         </div>
@@ -279,7 +292,7 @@ function CustomTagEditor({ group }: { group: CustomGroup }) {
         <input
           id={inputId}
           className="text-input"
-          placeholder={`New ${group.toLowerCase()}`}
+          placeholder={`New ${noun}`}
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
