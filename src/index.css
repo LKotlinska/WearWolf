@@ -1835,14 +1835,13 @@ dialog.sheet .search {
   width: 44px;
   height: 44px;
   border-radius: 8px;
-  /* Light in both themes, as the garments include near-black ones. */
-  background: #f3f4f4;
+  background: var(--tile);
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  color: #1c1f21;
+  color: var(--text);
 }
 
 .cat-text {
@@ -1878,6 +1877,15 @@ dialog.sheet .search {
   font-weight: 600;
 }
 
-.garment {
-  filter: drop-shadow(0 2px 3px rgba(28, 31, 33, 0.12));
+.cat-row.selected .cat-icon,
+.cat-picked .cat-icon {
+  color: var(--sel);
+  --ww-icon-fill: var(--sel-soft);
+}
+
+.section-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }

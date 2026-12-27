@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCategoryOptions, type CategoryOption } from '../lib/stores'
 import { SECTIONS, type Section } from '../lib/tags'
-import { CategoryIcon } from './CategoryIcon'
+import { CategoryIcon, LineIcon, SECTION_ICON } from './CategoryIcon'
 import { Icon } from './Icon'
 
 function SectionTabs({ section, counts, onChange }: { section: Section; counts?: Record<Section, number>; onChange: (s: Section) => void }) {
@@ -9,6 +9,7 @@ function SectionTabs({ section, counts, onChange }: { section: Section; counts?:
     <div className="segmented section-tabs" role="group" aria-label="Section">
       {SECTIONS.map((s) => (
         <button key={s} type="button" aria-pressed={section === s} onClick={() => onChange(s)}>
+          <LineIcon name={SECTION_ICON[s]} size={20} />
           {s}
           {counts?.[s] ? <span className="tab-count">{counts[s]}</span> : null}
         </button>
@@ -37,7 +38,7 @@ function Row({
     <div className={`cat-row${selected ? ' selected' : ''}`}>
       <button type="button" className="cat-head" aria-pressed={hasSubs ? undefined : selected} aria-expanded={hasSubs ? open : undefined} onClick={onHead}>
         <span className="cat-icon">
-          <CategoryIcon label={category.label} />
+          <CategoryIcon label={category.label} section={category.section} />
         </span>
         <span className="cat-text">
           {category.label}
@@ -82,7 +83,7 @@ export function CategoryPicker({
         {legend}
         <div className="cat-picked">
           <span className="cat-icon">
-            <CategoryIcon label={type} />
+            <CategoryIcon label={type} section={current?.section} />
           </span>
           <span className="cat-text">
             {type}
