@@ -62,17 +62,42 @@ export function dragCrop(r: CropRect, handle: CropHandle, dx: number, dy: number
   return { x, y, w: right - x, h: bottom - y }
 }
 
+/**
+ * Decode a photo, turned upright. Some phones' browsers can't decode certain photos with
+ * createImageBitmap but can show them in an <img>, so that is the fallback.
+ */
+async function decode(file: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch (first) {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return await createImageBitmap(img)
+    } catch {
+      throw first
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+}
+
 /** Resize a photo, make a thumbnail and detect its colours, all on the phone. Optionally crop it first. */
 export async function processPhoto(file: Blob, crop?: CropRect): Promise<ProcessedPhoto> {
-  const full = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const full = await decode(file)
   let bitmap = full
   if (crop && !isFullCrop(crop)) {
     const sx = Math.round(crop.x * full.width)
     const sy = Math.round(crop.y * full.height)
     const sw = Math.max(1, Math.round(crop.w * full.width))
     const sh = Math.max(1, Math.round(crop.h * full.height))
-    bitmap = await createImageBitmap(full, sx, sy, sw, sh)
-    full.close()
+    try {
+      bitmap = await createImageBitmap(full, sx, sy, sw, sh)
+    } finally {
+      full.close()
+    }
   }
   try {
     const { width, height } = bitmap

@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ItemImage, useToast } from '../components/ui'
 import { db, isTagged } from '../lib/db'
-import { addFiles, clearImport, setImportSelection, useImport } from '../lib/stores'
+import { addFiles, clearImport, removeEntry, removeFailed, retryFailed, setImportSelection, useImport } from '../lib/stores'
 import { TagTogetherSheet } from './TagTogetherSheet'
 
 export function AddItems() {
@@ -102,6 +102,16 @@ export function AddItems() {
                     : 'Select items that share tags and tag them together.'}
                 {failed > 0 && ` ${failed} ${failed === 1 ? 'photo' : 'photos'} could not be read.`}
               </p>
+              {failed > 0 && (
+                <div className="row">
+                  <button type="button" className="btn small" onClick={retryFailed}>
+                    Try again
+                  </button>
+                  <button type="button" className="btn small" onClick={removeFailed}>
+                    Remove failed
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="row">
@@ -139,9 +149,20 @@ export function AddItems() {
                     </button>
                   )
                 }
+                if (e.status === 'failed') {
+                  return (
+                    <div key={e.key} className="tile pending failed">
+                      <strong>Could not read</strong>
+                      {e.error && <span>{e.error}</span>}
+                      <button type="button" className="tile-remove" aria-label={`Remove ${e.name}`} onClick={() => removeEntry(e.key)}>
+                        <Icon name="close" size={18} />
+                      </button>
+                    </div>
+                  )
+                }
                 return (
                   <div key={e.key} className="tile pending">
-                    {e.status === 'failed' ? 'Could not read' : e.status === 'processing' ? 'Processing' : 'Waiting'}
+                    {e.status === 'processing' ? 'Processing' : e.status === 'reading' ? 'Reading' : 'Waiting'}
                     {e.status === 'processing' && (
                       <div className="progress">
                         <span style={{ width: '60%' }} />

@@ -503,6 +503,31 @@ a {
   border: 1px dashed var(--chip-border);
 }
 
+.tile.pending.failed {
+  padding: 8px;
+  text-align: center;
+}
+
+.tile.pending.failed strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tile-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .progress {
   width: 60%;
   height: 4px;

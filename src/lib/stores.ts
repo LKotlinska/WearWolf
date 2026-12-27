@@ -34,12 +34,13 @@ export const useWardrobeFilters = () => useStore(filterStore)
 
 // Bulk import
 
-export type ImportStatus = 'waiting' | 'processing' | 'done' | 'failed'
+export type ImportStatus = 'reading' | 'waiting' | 'processing' | 'done' | 'failed'
 export interface ImportEntry {
   key: string
   name: string
   status: ImportStatus
   itemId?: string
+  /** A short reason shown on a failed card. */
   error?: string
 }
 interface ImportState {
@@ -48,24 +49,51 @@ interface ImportState {
 }
 
 const importStore = createStore<ImportState>({ entries: [], selected: [] })
-const files = new Map<string, File>()
+/**
+ * Each entry's photo: the picked File until its bytes are copied, then a Blob of those bytes.
+ * Android only lets a page read picked files for a while, so they are copied at once.
+ * A failed entry keeps its source so it can be tried again.
+ */
+const sources = new Map<string, Blob>()
 let running = false
 
 export const useImport = () => useStore(importStore)
+/** The import as it is now, outside React. */
+export const importSnapshot = () => importStore.get()
+
+const ACTIVE: ImportStatus[] = ['reading', 'waiting', 'processing']
 
 export function addFiles(list: FileList | File[]) {
-  const added: ImportEntry[] = [...list].map((file) => {
+  const picked = [...list]
+  const added: ImportEntry[] = picked.map((file) => {
     const key = crypto.randomUUID()
-    files.set(key, file)
-    return { key, name: file.name, status: 'waiting' }
+    sources.set(key, file)
+    return { key, name: file.name, status: 'reading' }
   })
   importStore.set((s) => ({ ...s, entries: [...s.entries, ...added] }))
   void requestPersistence()
-  void runQueue()
+  added.forEach((e) => void copySource(e.key))
 }
 
 function update(key: string, patch: Partial<ImportEntry>) {
   importStore.set((s) => ({ ...s, entries: s.entries.map((e) => (e.key === key ? { ...e, ...patch } : e)) }))
+}
+
+const exists = (key: string) => importStore.get().entries.some((e) => e.key === key)
+
+/** Copy a picked file into memory, then queue it. */
+async function copySource(key: string) {
+  const source = sources.get(key)
+  if (!source) return
+  try {
+    const copy = source instanceof File ? new Blob([await source.arrayBuffer()], { type: source.type }) : source
+    if (!exists(key)) return
+    sources.set(key, copy)
+    update(key, { status: 'waiting', error: undefined })
+    void runQueue()
+  } catch {
+    if (exists(key)) update(key, { status: 'failed', error: 'The phone didn’t share this file' })
+  }
 }
 
 async function runQueue() {
@@ -76,17 +104,18 @@ async function runQueue() {
       const next = importStore.get().entries.find((e) => e.status === 'waiting')
       if (!next) break
       update(next.key, { status: 'processing' })
-      const file = files.get(next.key)
+      const source = sources.get(next.key)
       try {
-        if (!file) throw new Error('File is no longer available')
-        const { photo, thumb, colours } = await processPhoto(file)
+        if (!source) throw new Error('missing')
+        // One quiet retry: a busy phone sometimes fails to decode a large photo the first time.
+        const { photo, thumb, colours } = await processPhoto(source).catch(() => processPhoto(source))
         const item = newItem(photo, thumb, colours)
         await db.items.add(item)
-        update(next.key, { status: 'done', itemId: item.id })
-      } catch (err) {
-        update(next.key, { status: 'failed', error: err instanceof Error ? err.message : String(err) })
-      } finally {
-        files.delete(next.key)
+        sources.delete(next.key)
+        if (exists(next.key)) update(next.key, { status: 'done', itemId: item.id })
+        else await db.items.delete(item.id)
+      } catch {
+        if (exists(next.key)) update(next.key, { status: 'failed', error: source ? 'Not a photo this browser can open' : 'The photo is no longer available' })
       }
     }
   } finally {
@@ -94,16 +123,37 @@ async function runQueue() {
   }
 }
 
-export function clearImport() {
-  if (running) {
-    // Keep entries that are still working; drop finished ones.
-    importStore.set((s) => ({
-      entries: s.entries.filter((e) => e.status === 'waiting' || e.status === 'processing'),
-      selected: [],
-    }))
-  } else {
-    importStore.set({ entries: [], selected: [] })
+/** Take one photo out of the import. A photo that was already added to the wardrobe stays there. */
+export function removeEntry(key: string) {
+  sources.delete(key)
+  importStore.set((s) => ({ ...s, entries: s.entries.filter((e) => e.key !== key) }))
+}
+
+export function removeFailed() {
+  const failed = importStore.get().entries.filter((e) => e.status === 'failed')
+  failed.forEach((e) => sources.delete(e.key))
+  importStore.set((s) => ({ ...s, entries: s.entries.filter((e) => e.status !== 'failed') }))
+}
+
+/** Try every failed photo again: copy it again if it was never read, else process it again. */
+export function retryFailed() {
+  for (const e of importStore.get().entries) {
+    if (e.status !== 'failed') continue
+    const source = sources.get(e.key)
+    if (!source) continue
+    if (source instanceof File) {
+      update(e.key, { status: 'reading', error: undefined })
+      void copySource(e.key)
+    } else update(e.key, { status: 'waiting', error: undefined })
   }
+  void runQueue()
+}
+
+/** Leave the import: photos still loading keep going; finished and failed ones are dropped. */
+export function clearImport() {
+  const keep = importStore.get().entries.filter((e) => ACTIVE.includes(e.status))
+  for (const key of [...sources.keys()]) if (!keep.some((e) => e.key === key)) sources.delete(key)
+  importStore.set({ entries: keep, selected: [] })
 }
 
 export function setImportSelection(selected: string[]) {
