@@ -768,6 +768,10 @@ dialog.confirm .row {
   justify-content: flex-end;
 }
 
+dialog.confirm .field-label {
+  margin-bottom: 20px;
+}
+
 /* Lists */
 
 .list {

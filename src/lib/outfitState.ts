@@ -1,7 +1,7 @@
 // The outfit on screen and the Create settings, kept outside React so they
 // survive moving between screens. Actions here read and write the database.
 
-import { db, type Item, type SavedOutfit } from './db'
+import { db, outfitName, type Item, type SavedOutfit } from './db'
 import { DEFAULT_SETTINGS, generate, outfitKey, scoreOutfit, sortPieces, type OutfitSettings } from './outfit'
 import { createStore, useStore } from './stores'
 
@@ -126,7 +126,7 @@ export function openSaved(outfit: SavedOutfit, items: Item[]) {
     },
     itemIds: ids,
     locked: ids,
-    title: outfit.title,
+    title: outfitName(outfit),
     reason: outfit.reason,
     score: 0,
     savedId: outfit.id,

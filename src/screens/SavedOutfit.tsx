@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { OutfitBoard } from '../components/OutfitBoard'
-import { BottomNav, ConfirmDialog, OverflowMenu, useToast } from '../components/ui'
-import { db, type Item } from '../lib/db'
+import { BottomNav, ConfirmDialog, OverflowMenu, PromptDialog, useToast } from '../components/ui'
+import { db, outfitName, type Item } from '../lib/db'
 import { openSaved, wearItems, wearSaved } from '../lib/outfitState'
 
 function dateText(ms: number | null): string {
@@ -20,6 +20,7 @@ export function SavedOutfitScreen() {
   const items = useLiveQuery(() => db.items.toArray(), [])
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const [undo, setUndo] = useState<{ items: Awaited<ReturnType<typeof wearItems>>; saved: Awaited<ReturnType<typeof wearSaved>> } | null>(null)
   const [toast, showToast] = useToast()
 
@@ -61,14 +62,15 @@ export function SavedOutfitScreen() {
             <Icon name="back" />
           </Link>
           <div className="title-block">
-            <h1 className="item-title">{outfit.title}</h1>
+            <h1 className="item-title">{outfitName(outfit)}</h1>
             <p className="subtitle">Saved outfit</p>
           </div>
           <OverflowMenu
             actions={[
+              { label: 'Rename', icon: 'edit', onSelect: () => setRenaming(true) },
               {
-                label: 'Edit',
-                icon: 'edit',
+                label: 'Edit pieces',
+                icon: 'shuffle',
                 onSelect: () => {
                   openSaved(outfit, items)
                   navigate('/outfit')
@@ -126,6 +128,19 @@ export function SavedOutfitScreen() {
           setConfirmDelete(false)
           navigate('/favourites', { replace: true })
           await db.outfits.delete(outfit.id)
+        }}
+      />
+      <PromptDialog
+        open={renaming}
+        title="Rename outfit"
+        label="Name"
+        initial={outfit.name ?? ''}
+        placeholder={outfit.title}
+        hint="Leave empty to use the suggested name."
+        onCancel={() => setRenaming(false)}
+        onConfirm={async (name) => {
+          setRenaming(false)
+          await db.outfits.update(outfit.id, { name })
         }}
       />
       {toast}

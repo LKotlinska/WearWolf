@@ -46,6 +46,8 @@ export interface SavedOutfit {
   itemIds: string[]
   /** A short phrase, such as "Red accent on black". */
   title: string
+  /** The user's own name for the outfit. Empty or missing: the title is shown. */
+  name?: string
   reason: string
   /** null when no weather was picked. */
   weather: string | null
@@ -165,6 +167,11 @@ export function displayName(item: Pick<Item, 'name' | 'type' | 'colours' | 'subt
   const type = subtypeNoun(item.type, item.subtype) ?? (item.type ? item.type.toLowerCase() : 'item')
   if (!colour) return item.type || 'Untagged item'
   return `${colour} ${type}`
+}
+
+/** What a saved outfit is called: the user's name for it, else its generated title. */
+export function outfitName(outfit: Pick<SavedOutfit, 'name' | 'title'>): string {
+  return outfit.name?.trim() || outfit.title
 }
 
 /** Ask the browser not to evict our data when storage is low. */
