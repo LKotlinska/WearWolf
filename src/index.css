@@ -1835,13 +1835,14 @@ dialog.sheet .search {
   width: 44px;
   height: 44px;
   border-radius: 8px;
-  background: var(--tile);
+  /* Light in both themes, as the garments include near-black ones. */
+  background: #f3f4f4;
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  color: var(--text);
+  color: #1c1f21;
 }
 
 .cat-text {
@@ -1875,4 +1876,8 @@ dialog.sheet .search {
   background: var(--card);
   font-size: 15px;
   font-weight: 600;
+}
+
+.garment {
+  filter: drop-shadow(0 2px 3px rgba(28, 31, 33, 0.12));
 }
