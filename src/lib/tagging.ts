@@ -12,6 +12,13 @@ export interface BulkTags {
   styles: string[]
   warmth: string[]
   occasions: string[]
+  fabrics?: string[]
+  finishes?: string[]
+  /** Replaces each item's pattern when given. */
+  pattern?: string | null
+  /** Replace each item's switch when given; null or missing keeps it. */
+  uncomfortable?: boolean | null
+  rainFriendly?: boolean | null
 }
 
 function typeAndKind(item: Item, tags: BulkTags): Pick<Item, 'type' | 'subtype'> {
@@ -22,7 +29,8 @@ function typeAndKind(item: Item, tags: BulkTags): Pick<Item, 'type' | 'subtype'>
 }
 
 /**
- * Apply tags to several items: type, kind and colours replace, the rest are added to what each item has.
+ * Apply tags to several items: type, kind, colours, pattern and switches replace when given;
+ * the lists (styles, warmth, occasions, fabrics, finishes) are added to what each item has.
  * Writes whole items with bulkPut: Dexie's live-query cache did not pick up
  * update() calls made inside a transaction, which left the wardrobe grid stale.
  */
@@ -38,6 +46,11 @@ export async function applyTags(ids: string[], tags: BulkTags) {
         styles: union(item.styles, tags.styles),
         warmth: union(item.warmth, tags.warmth),
         occasions: union(item.occasions, tags.occasions),
+        fabrics: union(item.fabrics, tags.fabrics ?? []),
+        finishes: union(item.finishes, tags.finishes ?? []),
+        pattern: tags.pattern ?? item.pattern,
+        uncomfortable: tags.uncomfortable ?? item.uncomfortable,
+        rainFriendly: tags.rainFriendly ?? item.rainFriendly,
         updatedAt: now,
       })),
     )
