@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { MoreDetails, type DetailValues } from '../components/MoreDetails'
 import { ChipGroup, KindChips, Sheet } from '../components/ui'
 import { db } from '../lib/db'
 import { applyTags } from '../lib/tagging'
 import { useTagOptions } from '../lib/stores'
-import { COLOUR_NAMES, OCCASIONS, WARMTH } from '../lib/tags'
+import { COLOUR_NAMES, WARMTH } from '../lib/tags'
+
+const NO_DETAILS: DetailValues = { occasions: [], fabrics: [], pattern: null, finishes: [], uncomfortable: null, rainFriendly: null }
 
 export function TagTogetherSheet({
   open,
@@ -25,7 +28,7 @@ export function TagTogetherSheet({
   const [kind, setKind] = useState('')
   const [style, setStyle] = useState<string[]>([])
   const [warmth, setWarmth] = useState<string[]>([])
-  const [occasions, setOccasions] = useState<string[]>([])
+  const [details, setDetails] = useState<DetailValues>(NO_DETAILS)
   // Colours stay as detected per item unless changed here; then the pick replaces them.
   const [colours, setColours] = useState<string[] | null>(null)
   const detected = useLiveQuery(async () => {
@@ -40,7 +43,7 @@ export function TagTogetherSheet({
     setKind('')
     setStyle([])
     setWarmth([])
-    setOccasions([])
+    setDetails(NO_DETAILS)
     setColours(null)
   }
   const close = () => {
@@ -48,7 +51,10 @@ export function TagTogetherSheet({
     onClose()
   }
 
-  const nothing = !colours?.length && !type.length && !style.length && !warmth.length && !occasions.length
+  const detailsPicked =
+    details.occasions.length > 0 || details.fabrics.length > 0 || details.finishes.length > 0 ||
+    details.pattern !== null || details.uncomfortable !== null || details.rainFriendly !== null
+  const nothing = !colours?.length && !type.length && !style.length && !warmth.length && !detailsPicked
   const n = ids.length
 
   return (
@@ -69,7 +75,7 @@ export function TagTogetherSheet({
             className="btn primary"
             disabled={nothing}
             onClick={async () => {
-              await applyTags(ids, { colours: colours ?? undefined, type, subtype: kind, styles: style, warmth, occasions })
+              await applyTags(ids, { colours: colours ?? undefined, type, subtype: kind, styles: style, warmth, ...details })
               reset()
               onApplied(n)
             }}
@@ -97,7 +103,7 @@ export function TagTogetherSheet({
       {type[0] && <KindChips type={type[0]} subtype={kind} onChange={setKind} />}
       <ChipGroup legend="Style" options={styles} selected={style} onChange={setStyle} />
       <ChipGroup legend="Warmth" note="when you'd wear it" options={WARMTH} selected={warmth} onChange={setWarmth} />
-      <ChipGroup legend="Occasion" note="optional, everyday if empty" options={OCCASIONS} selected={occasions} onChange={setOccasions} />
+      <MoreDetails values={details} bulk onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />
     </Sheet>
   )
 }
